@@ -1,0 +1,494 @@
+'use strict';
+/* =====================================================================
+   World : 無限にランダム生成される地形
+   - 高さは「どこでも計算できる関数 height(x,z)」で決まる（物理と描画で同じ式を使う）
+   - 進行方向は -z 。 u = -z を「進んだ距離」として扱う
+   - 地面はチャンク(32m四方)に分けて、近くのものだけメッシュ化する
+   ===================================================================== */
+const World = (function () {
+  const CS = 32;                       // チャンク1辺(m)
+  const LOD_N = [32, 16, 8];           // 近い→遠い の分割数
+  const perm = new Uint8Array(512);
+  const GXT = [0.7071, -0.7071, 0.7071, -0.7071, 1, -1, 0, 0];
+  const GYT = [0.7071, 0.7071, -0.7071, -0.7071, 0, 0, 1, -1];
+  const ph = [0, 0, 0, 0];
+  let seed = 1, hs = 1, mode = 'trail';
+  let scene = null;
+  const chunks = new Map();
+  let radius = 5;
+  const shared = {};                   // 共有ジオメトリ/マテリアル
+
+  /* ---------- 乱数・ノイズ ---------- */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hash(a, b, salt) {
+    let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(salt | 0, 1274126177) + Math.imul(hs, 2246822519);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    h = h ^ (h >>> 16);
+    return (h >>> 0) / 4294967296;
+  }
+  function noise(x, y) {
+    const X = Math.floor(x), Y = Math.floor(y);
+    const xf = x - X, yf = y - Y;
+    const xi = X & 255, yi = Y & 255;
+    const a = perm[xi] + yi, b = perm[xi + 1] + yi;
+    const h00 = perm[a] & 7, h01 = perm[a + 1] & 7, h10 = perm[b] & 7, h11 = perm[b + 1] & 7;
+    const u = xf * xf * xf * (xf * (xf * 6 - 15) + 10);
+    const v = yf * yf * yf * (yf * (yf * 6 - 15) + 10);
+    const n00 = GXT[h00] * xf + GYT[h00] * yf;
+    const n10 = GXT[h10] * (xf - 1) + GYT[h10] * yf;
+    const n01 = GXT[h01] * xf + GYT[h01] * (yf - 1);
+    const n11 = GXT[h11] * (xf - 1) + GYT[h11] * (yf - 1);
+    const x1 = n00 + u * (n10 - n00), x2 = n01 + u * (n11 - n01);
+    return (x1 + v * (x2 - x1)) * 1.4;
+  }
+  function sstep(a, b, x) {
+    let t = (x - a) / (b - a);
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    return t * t * (3 - 2 * t);
+  }
+
+  function setSeed(s) {
+    seed = s >>> 0; hs = (seed * 2654435761) >>> 0;
+    const r = mulberry32(seed);
+    const p = []; for (let i = 0; i < 256; i++) p.push(i);
+    for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = p[i]; p[i] = p[j]; p[j] = t; }
+    for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+    for (let i = 0; i < 4; i++) ph[i] = r() * 6.2832;
+  }
+
+  /* ---------- 山道(トレイル)の中心線 ---------- */
+  function pathX(u) {
+    if (mode === 'indoor') return 0;
+    if (mode === 'park') return sstep(0, 120, u) * (12 * Math.sin(u * 0.03 + ph[0]) + 3 * Math.sin(u * 0.08 + ph[1]));
+    const env = sstep(0, 160, u);       // スタート付近はまっすぐ
+    return env * (42 * Math.sin(u * 0.0048 + ph[0]) + 18 * Math.sin(u * 0.0117 + ph[1]) +
+      7 * Math.sin(u * 0.029 + ph[2]) + 3 * Math.sin(u * 0.071 + ph[3]));
+  }
+  function pathSlope(u) { return (pathX(u + 0.5) - pathX(u - 0.5)); }          // dx/du
+  function pathCurv(u) { return pathX(u + 1.5) - 2 * pathX(u) + pathX(u - 1.5); } // ≒ d²x/du² * 2.25
+
+  /* ---------- ジャンプ台・うねり ---------- */
+  const FSEG = 70;
+  function feature(k, u, x, ad) {
+    // k番目の区間に置く仕掛け。区間の頭から 20〜40m 先が開始点
+    // 仕掛けは最大 u0+46m まで続く。区間(70m)をはみ出すと境目で段差ができるので 8〜24m に収める
+    const u0 = k * FSEG + 8 + hash(k, 1, 11) * 16;
+    const t = u - u0;
+    if (t < -1 || t > 46) return 0;
+    const r = hash(k, 2, 12);
+    if (r < 0.40) {                     // キッカー(ジャンプ台) + 下り
+      const m = 1 - sstep(2.6, 4.0, ad);
+      const big = hash(k, 3, 13) > 0.78;
+      const L = big ? 9 : 7, H = big ? 2.3 : 1.5;
+      let h = 0;
+      if (t >= 0 && t < L) h = H * Math.pow(t / L, 1.7);
+      else if (t >= L && t < L + 1.4) h = H * (1 - sstep(0, 1, (t - L) / 1.4));
+      const D = big ? 2.4 : 1.25, tt = t - L;
+      if (tt > 0 && tt < 36) { const s = Math.sin(Math.PI * tt / 36); h -= D * s * s; }
+      return h * m;
+    } else if (r < 0.66) {              // 連続うねり(ローラー)
+      const m = 1 - sstep(3.0, 4.6, ad);
+      if (t < 0 || t > 24) return 0;
+      const s = Math.sin(Math.PI * t / 6);
+      return 0.65 * s * s * m;
+    } else if (r < 0.86) {              // ガレ場(ごつごつ)
+      const m = 1 - sstep(3.5, 5.5, ad);
+      const w = sstep(0, 3, t) * (1 - sstep(22, 27, t));
+      return w * m * (0.42 * noise(x * 0.42 + 3.3, u * 0.42) + 0.07);
+    }
+    return 0;
+  }
+
+  /* ---------- 高さ ---------- */
+
+  /* ---------- パーク(ジャンプ台だらけの練習場) ----------
+     広い土の道に、96mごとに「ジャンプ列 / パンプ(うねり) / U字の壁 / ギャップ / ステップアップ」を並べる */
+  const PSEG = 96, PSTART = 30;
+  // テーブルトップジャンプ1つ: 踏切(L) → 平らな天板(T) → 着地の下り(Ld)
+  function tableJump(t, L, H, T, Ld) {
+    if (t < 0) return 0;
+    if (t < L) return H * Math.pow(t / L, 1.6);
+    if (t < L + T) return H;
+    if (t < L + T + Ld) return H * 0.5 * (1 + Math.cos(Math.PI * (t - L - T) / Ld));
+    return 0;
+  }
+  function parkFeature(k, t, ad) {
+    let r = hash(k, 5, 21);
+    const w = 1 - sstep(5.5, 8.5, ad);
+    if (t < 0 || t > 90) return 0;
+    if (mode === 'indoor') {                         // 室内: 種類の割合を変えて、ファンボックスを足す
+      if (r >= 0.82) {                               // ファンボックス2つ(ランプ→平らな天板→ランプ)
+        const wb = 1 - sstep(4.2, 6.2, ad);
+        return (tableJump(t - 6, 5.5, 1.3, 7, 5.5) + tableJump(t - 44, 6.5, 1.7, 9, 6.5)) * wb;
+      }
+      r = r / 0.82 * 0.9;
+    }
+    if (r < 0.30) {                                   // ジャンプ列(だんだん大きくなる3連)
+      const sz = 1.4 + hash(k, 6, 22) * 0.5;
+      let h = 0, c = 0;
+      for (let i = 0; i < 3; i++) {
+        const H = sz * (1 + i * 0.4), L = 5.2 + i * 1.0, T = 4 + i * 1.5, Ld = 9 + i * 2.5;
+        h += tableJump(t - c, L, H, T, Ld);
+        c += L + T + Ld + 6;
+      }
+      return h * w;
+    } else if (r < 0.50) {                            // パンプ(うねり8つ)
+      const a = 0.45 + hash(k, 7, 23) * 0.35;
+      if (t < 4 || t > 4 + 56) return 0;
+      const s = Math.sin(Math.PI * (t - 4) / 7);
+      return a * s * s * w * Math.min(1, (t - 4) / 7) * Math.min(1, (4 + 56 - t) / 7);
+    } else if (r < 0.68) {                            // U字の壁(クォーターパイプが両側に)
+      const R = 3.0, win = sstep(0, 8, t) * (1 - sstep(44, 52, t));
+      const s = Math.min(0.97, Math.max(0, (ad - 5.0) / R));
+      const wall = R * (1 - Math.sqrt(1 - s * s));
+      return wall * win * (1 - sstep(9, 11, ad));
+    } else if (r < 0.84) {                            // 大きなギャップ(穴を飛び越す)
+      const H = 1.7 + hash(k, 8, 24) * 0.6, L = 8, G = 5.5 + hash(k, 9, 25) * 2.5, Ld = 13;
+      let h = t < L ? H * Math.pow(t / L, 1.7) : H * (1 - sstep(0, 1.2, t - L));
+      if (t > L && t < L + G) { const q = Math.sin(Math.PI * (t - L) / G); h -= 0.9 * q * q; }
+      const s = t - (L + G - 0.5);
+      if (s > 0 && s < Ld) h += 0.4 * H * 0.5 * (1 + Math.cos(Math.PI * s / Ld)) * sstep(0, 3, s);
+      return h * w;
+    }
+    // ダブル→ステップアップ
+    const H1 = 1.4, H2 = 2.6;
+    let h = tableJump(t - 4, 5, H1, 0.5, 6);
+    h += tableJump(t - 30, 7.5, H2, 5, 14);
+    return h * w;
+  }
+
+  /* ---------- 室内パーク(体育館): まっすぐな広間。壁と天井つき ---------- */
+  const IN_HALF = 12, IN_SLOPE = 0.06, IN_CEIL = 12;
+  function indoorHeight(x, z) {
+    const u = -z, ad = x < 0 ? -x : x;
+    let h = -IN_SLOPE * u + 0.012 * noise(x * 0.6 + 4, u * 0.6 + 2);
+    h += 16 * sstep(IN_HALF, IN_HALF + 1.6, ad);                                   // 壁(天井より高く)
+    const k = Math.floor((u - PSTART) / PSEG);
+    if (k >= 0 && ad < IN_HALF) h += parkFeature(k, u - PSTART - k * PSEG, ad);
+    return h;
+  }
+  function parkHeight(x, z) {
+    const u = -z, px = pathX(u);
+    const dx = x - px, ad = dx < 0 ? -dx : dx;
+    const off = sstep(9, 13, ad);
+    const xs = px + dx * off;
+    let h = -0.07 * u;
+    h += 2.2 * noise(xs * 0.0045 + 11.3, u * 0.0045) + 0.8 * noise(xs * 0.014 + 3.1, u * 0.014 + 7.7);
+    h += off * (1.4 * noise(x * 0.03 + 5, u * 0.03 + 9) + 0.12 * noise(x * 0.3 + 5.5, u * 0.3 + 1.3));
+    h += (1 - off) * 0.025 * noise(x * 0.5 + 8.1, u * 0.5 + 2.2);                   // 道の上はほぼ平ら
+    if (ad < 11) {                                                                  // カーブのバンク(壁)
+      let kn = pathCurv(u) / 0.045; kn = kn > 1 ? 1 : kn < -1 ? -1 : kn;
+      const outside = dx < 0 ? kn : -kn;
+      if (outside > 0) { const q = (ad - 5.0) / 1.9; h += 1.6 * outside * Math.exp(-q * q) * (1 - sstep(7, 10, ad)); }
+    }
+    const k = Math.floor((u - PSTART) / PSEG);
+    if (k >= 0 && ad < 12) h += parkFeature(k, u - PSTART - k * PSEG, ad);
+    return h;
+  }
+  function height(x, z) {
+    if (mode === 'indoor') return indoorHeight(x, z);
+    if (mode === 'park') return parkHeight(x, z);
+    const u = -z;
+    const px = pathX(u);
+    const dx = x - px, ad = dx < 0 ? -dx : dx;
+    const off = sstep(2.4, 7.5, ad);                 // 0=トレイル上 1=道の外
+    const xs = px + dx * off;                        // 大きな起伏は道に沿って(横傾きを抑える)
+    let h = -0.09 * u;                               // 全体にやや急な下り坂(スピードが乗りやすい)
+    h += 7 * noise(xs * 0.0045 + 11.3, u * 0.0045);
+    h += 2 * noise(xs * 0.014 + 3.1, u * 0.014 + 7.7);
+    h += 0.7 * noise(xs * 0.045 + 9.2, u * 0.045 + 2.2);
+    const rough = 0.2 + 0.8 * off;
+    h += rough * (0.2 * noise(x * 0.17 + 5.5, u * 0.17 + 1.3) + 0.07 * noise(x * 0.41 + 1.1, u * 0.41 + 8.8));
+    // コーナーのバンク(外側の壁)
+    if (ad < 8) {
+      let kn = pathCurv(u) / 0.06; kn = kn > 1 ? 1 : kn < -1 ? -1 : kn;
+      const outside = dx < 0 ? kn : -kn;
+      if (outside > 0) {
+        const q = (ad - 3.4) / 1.5;
+        h += 1.0 * outside * Math.exp(-q * q) * (1 - sstep(5, 7.2, ad));
+      }
+    }
+    const k = Math.floor(u / FSEG);
+    if (k >= 1 && ad < 7) h += feature(k, u, x, ad);
+    return h;
+  }
+  function normal(x, z, out) {
+    const e = 0.2;
+    const hx = height(x + e, z) - height(x - e, z);
+    const hz = height(x, z + e) - height(x, z - e);
+    const nx = -hx / (2 * e), nz = -hz / (2 * e);
+    const inv = 1 / Math.sqrt(nx * nx + 1 + nz * nz);
+    out.set(nx * inv, inv, nz * inv);
+    return out;
+  }
+  function trailOff(ad) { return mode === 'indoor' ? sstep(IN_HALF, IN_HALF + 1.5, ad) : mode === 'park' ? sstep(9, 13, ad) : sstep(2.4, 7.5, ad); }
+  function offTrail(x, z) { return trailOff(Math.abs(x - pathX(-z))); }
+  function biome(x, u) { return noise(x * 0.004 + 30, u * 0.004 + 40); }
+
+  /* ---------- 地面メッシュ ---------- */
+  function terrainColor(x, u, ny, off, out, ex, ax) {
+    if (mode === 'indoor') {                         // コンクリートの床・木のランプ・レンガの壁
+      const v = noise(x * 0.5, u * 0.5) * 0.04, j = ((Math.abs(x * 0.25) % 1) < 0.03 || (Math.abs(u * 0.125) % 1) < 0.02) ? -0.05 : 0;
+      if (ex > 3.2 + 8 * 0 && ax > IN_HALF) { const br = ((Math.floor(u / 1.2) + Math.floor(ex / 0.6)) & 1) ? 0.04 : 0; out[0] = 0.46 + br + v; out[1] = 0.30 + br + v; out[2] = 0.25 + br; return; }
+      if (Math.abs(ex) > 0.04 && ax <= IN_HALF) { const pl = (Math.floor(u / 1.2) & 1) ? 0.03 : 0; out[0] = 0.62 + pl + v; out[1] = 0.44 + pl + v; out[2] = 0.26 + pl; return; }
+      out[0] = 0.40 + v + j; out[1] = 0.41 + v + j; out[2] = 0.44 + v + j; return;
+    }
+    const bio = biome(x, u);
+    const v = noise(x * 0.09 + 1, u * 0.09 + 2) * 0.5 + noise(x * 0.5, u * 0.5) * 0.5;
+    const dry = sstep(-0.35, 0.55, -bio);
+    let r = 0.20 + 0.30 * dry + 0.04 * v, g = 0.42 + 0.07 * dry + 0.05 * v, b = 0.13 + 0.07 * dry + 0.02 * v;
+    const dirt = 1 - off;                            // トレイル
+    const dv = 0.04 * v;
+    if (mode === 'park') { r += (0.66 + dv - r) * dirt; g += (0.47 + dv - g) * dirt; b += (0.30 + dv - b) * dirt; }
+    else { r += (0.50 + dv - r) * dirt; g += (0.36 + dv - g) * dirt; b += (0.24 + dv - b) * dirt; }
+    const rock = sstep(0.16, 0.38, 1 - ny);
+    const rv = 0.9 + 0.2 * v;
+    r += (0.47 * rv - r) * rock; g += (0.44 * rv - g) * rock; b += (0.41 * rv - b) * rock;
+    out[0] = r; out[1] = g; out[2] = b;
+  }
+
+  function buildTerrain(cx, cz, lod) {
+    const n = LOD_N[lod], step = CS / n, m = n + 3;
+    const pos = new Float32Array(m * m * 3), nor = new Float32Array(m * m * 3), col = new Float32Array(m * m * 3);
+    const c3 = [0, 0, 0];
+    let p = 0;
+    for (let j = -1; j <= n + 1; j++) {
+      for (let i = -1; i <= n + 1; i++) {
+        const ci = i < 0 ? 0 : i > n ? n : i, cj = j < 0 ? 0 : j > n ? n : j;
+        const lx = ci * step, lz = cj * step;
+        const wx = cx * CS + lx, wz = cz * CS + lz;
+        const h = height(wx, wz);
+        const e = 0.3;
+        const nx = -(height(wx + e, wz) - h) / e, nz = -(height(wx, wz + e) - h) / e;
+        const inv = 1 / Math.sqrt(nx * nx + 1 + nz * nz);
+        const skirt = (i < 0 || i > n || j < 0 || j > n);
+        pos[p] = lx; pos[p + 1] = h - (skirt ? 4 : 0); pos[p + 2] = lz;
+        nor[p] = nx * inv; nor[p + 1] = inv; nor[p + 2] = nz * inv;
+        const u = -wz;
+        terrainColor(wx, u, inv, trailOff(Math.abs(wx - pathX(u))), c3, h + IN_SLOPE * u, Math.abs(wx));
+        col[p] = c3[0]; col[p + 1] = c3[1]; col[p + 2] = c3[2];
+        p += 3;
+      }
+    }
+    const idx = new Uint32Array((m - 1) * (m - 1) * 6);
+    let q = 0;
+    for (let j = 0; j < m - 1; j++) for (let i = 0; i < m - 1; i++) {
+      const a = j * m + i, b = a + 1, c = a + m, d = c + 1;
+      idx[q++] = a; idx[q++] = c; idx[q++] = b;
+      idx[q++] = b; idx[q++] = c; idx[q++] = d;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.computeBoundingSphere();
+    return g;
+  }
+
+  /* ---------- 木と岩 ---------- */
+  function mergeColored(parts) {
+    const P = [], N = [], C = [];
+    for (const { geo, color } of parts) {
+      const g = geo.index ? geo.toNonIndexed() : geo;
+      const pa = g.attributes.position.array, na = g.attributes.normal.array;
+      for (let i = 0; i < pa.length; i++) { P.push(pa[i]); N.push(na[i]); }
+      for (let i = 0; i < pa.length / 3; i++) C.push(color[0], color[1], color[2]);
+    }
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    out.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    return out;
+  }
+  function initShared() {
+    if (shared.ready) return;
+    const trunkCol = [0.30, 0.20, 0.13];
+    const pine = mergeColored([
+      { geo: new THREE.CylinderGeometry(0.12, 0.2, 2.4, 6).translate(0, 1.2, 0), color: trunkCol },
+      { geo: new THREE.ConeGeometry(1.55, 2.8, 7).translate(0, 3.0, 0), color: [0.10, 0.30, 0.15] },
+      { geo: new THREE.ConeGeometry(1.2, 2.4, 7).translate(0, 4.5, 0), color: [0.12, 0.34, 0.17] },
+      { geo: new THREE.ConeGeometry(0.8, 2.0, 7).translate(0, 5.8, 0), color: [0.14, 0.38, 0.19] },
+    ]);
+    const round = mergeColored([
+      { geo: new THREE.CylinderGeometry(0.13, 0.22, 2.6, 6).translate(0, 1.3, 0), color: [0.36, 0.28, 0.2] },
+      { geo: new THREE.IcosahedronGeometry(1.7, 0).translate(0, 3.6, 0), color: [0.30, 0.50, 0.16] },
+      { geo: new THREE.IcosahedronGeometry(1.2, 0).translate(0.9, 3.0, 0.4), color: [0.36, 0.55, 0.18] },
+    ]);
+    const rg = new THREE.IcosahedronGeometry(1, 0);
+    const rp = rg.attributes.position, rr = mulberry32(7);
+    const jit = {};
+    for (let i = 0; i < rp.count; i++) {              // 頂点を揺らして岩っぽく(同じ座標は同じ揺れ)
+      const k = rp.getX(i).toFixed(3) + rp.getY(i).toFixed(3) + rp.getZ(i).toFixed(3);
+      if (!jit[k]) jit[k] = 0.78 + rr() * 0.42;
+      const s = jit[k]; rp.setXYZ(i, rp.getX(i) * s, rp.getY(i) * s * 0.8, rp.getZ(i) * s);
+    }
+    const rgFlat = rg.index ? rg.toNonIndexed() : rg; rgFlat.computeVertexNormals();   // 面ごとに法線 = ゴツゴツした見た目
+    shared.pine = pine; shared.round = round; shared.rock = rgFlat;
+    shared.mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    shared.terrainMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    shared.rockMat = new THREE.MeshLambertMaterial({ color: 0x8c8884 });
+    shared.ready = true;
+  }
+
+  function buildProps(cx, cz) {
+    if (mode === 'indoor') return { group: new THREE.Group(), obs: [] };
+    const rnd = mulberry32(Math.imul(cx, 73856093) ^ Math.imul(cz, 19349663) ^ hs);
+    const obs = [];
+    const pines = [], rounds = [], rocks = [];
+    for (let a = 0; a < 90; a++) {
+      const lx = rnd() * CS, lz = rnd() * CS, wx = cx * CS + lx, wz = cz * CS + lz;
+      const u = -wz;
+      const ad = Math.abs(wx - pathX(u));
+      const bio = biome(wx, u);
+      const forest = 0.12 + 0.88 * sstep(-0.25, 0.4, bio);
+      const roll = rnd();
+      const clear = mode === 'park' ? sstep(16, 26, ad) : sstep(5.5, 11, ad);
+      if (roll > 0.45 * forest * clear + 0.03 * clear) continue;
+      const h = height(wx, wz);
+      const nrm = normal(wx, wz, new THREE.Vector3());
+      if (nrm.y < 0.75) continue;
+      const s = 0.8 + rnd() * 0.9;
+      const isRound = bio < 0.1 ? rnd() < 0.7 : rnd() < 0.25;
+      (isRound ? rounds : pines).push({ x: lx, y: h - 0.15, z: lz, s, ry: rnd() * 6.28, tint: 0.85 + rnd() * 0.3 });
+      obs.push({ x: wx, z: wz, r: 0.26 * s, top: h + 20, type: 'tree' });
+    }
+    for (let a = 0; a < 26; a++) {
+      const lx = rnd() * CS, lz = rnd() * CS, wx = cx * CS + lx, wz = cz * CS + lz;
+      const u = -wz, ad = Math.abs(wx - pathX(u));
+      const roll = rnd();
+      const edge = mode === 'park' ? sstep(14, 22, ad) * 0.5 : sstep(3.6, 7, ad);
+      if (roll > (0.16 + 0.2 * (1 - sstep(-0.2, 0.5, biome(wx, u)))) * edge) continue;
+      const s = 0.35 + Math.pow(rnd(), 2.2) * 1.5;
+      const h = height(wx, wz);
+      rocks.push({ x: lx, y: h + s * 0.15, z: lz, s, ry: rnd() * 6.28, sy: 0.7 + rnd() * 0.5, tint: 0.8 + rnd() * 0.3 });
+      if (s > 0.55) obs.push({ x: wx, z: wz, r: s * 0.85, top: h + s * 0.95, type: 'rock' });
+    }
+    const group = new THREE.Group();
+    const dummy = new THREE.Object3D(), color = new THREE.Color();
+    function inst(geo, mat, list, shadow) {
+      if (!list.length) return;
+      const im = new THREE.InstancedMesh(geo, mat, list.length);
+      for (let i = 0; i < list.length; i++) {
+        const o = list[i];
+        dummy.position.set(o.x, o.y, o.z);
+        dummy.rotation.set(0, o.ry, 0);
+        dummy.scale.set(o.s, o.s * (o.sy || 1), o.s);
+        dummy.updateMatrix();
+        im.setMatrixAt(i, dummy.matrix);
+        color.setRGB(o.tint, o.tint, o.tint);
+        im.setColorAt(i, color);
+      }
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      im.frustumCulled = false;
+      im.castShadow = shadow; im.receiveShadow = false;
+      group.add(im);
+    }
+    inst(shared.pine, shared.mat, pines, true);
+    inst(shared.round, shared.mat, rounds, true);
+    inst(shared.rock, shared.rockMat, rocks, true);
+    group.position.set(cx * CS, 0, cz * CS);
+    return { group, obs };
+  }
+
+  /* ---------- チャンク管理 ---------- */
+  function lodFor(d) { return d <= 2.2 ? 0 : d <= 4.2 ? 1 : 2; }
+  function makeChunk(cx, cz, lod) {
+    const geo = buildTerrain(cx, cz, lod);
+    const mesh = new THREE.Mesh(geo, shared.terrainMat);
+    mesh.position.set(cx * CS, 0, cz * CS);
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+    const props = buildProps(cx, cz);
+    scene.add(props.group);
+    const c = { cx, cz, lod, mesh, props: props.group, obs: props.obs };
+    chunks.set(cx + ',' + cz, c);
+    return c;
+  }
+  function disposeChunk(c) {
+    scene.remove(c.mesh); scene.remove(c.props);
+    c.mesh.geometry.dispose();
+    c.props.traverse(o => { if (o.isInstancedMesh) o.dispose && o.dispose(); });
+    chunks.delete(c.cx + ',' + c.cz);
+  }
+  let ceiling = null;
+  function setupCeiling() {
+    if (ceiling) { scene.remove(ceiling); ceiling.geometry.dispose(); ceiling.material.map.dispose(); ceiling.material.dispose(); ceiling = null; }
+    if (mode !== 'indoor') return;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    const g = cv.getContext('2d'); g.fillStyle = '#3b3f48'; g.fillRect(0, 0, 128, 128);
+    g.fillStyle = '#e9f0ff'; g.fillRect(8, 52, 112, 24); g.fillStyle = '#2c3038'; g.fillRect(0, 0, 128, 6);
+    const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(30, 30);
+    ceiling = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+    ceiling.rotation.x = Math.PI / 2; ceiling.frustumCulled = false; scene.add(ceiling);
+  }
+  function init(sc, s, m) {
+    scene = sc;
+    clear();
+    mode = m === 'park' ? 'park' : m === 'indoor' ? 'indoor' : 'trail';
+    setupCeiling();
+    setSeed(s);
+    initShared();
+  }
+  function clear() {
+    for (const c of Array.from(chunks.values())) disposeChunk(c);
+  }
+  function setRadius(r) { radius = r; }
+  // 毎フレーム呼ぶ。budget=このフレームで作る最大チャンク数
+  function update(px, pz, budget) {
+    if (ceiling) { ceiling.position.set(px, -IN_SLOPE * (-pz) + IN_CEIL, pz); ceiling.material.map.offset.set(px / 8, -pz / 8); }
+    const pcx = Math.floor(px / CS), pcz = Math.floor(pz / CS);
+    const need = [];
+    const R = radius;
+    for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
+      const d = Math.hypot(dx, dz);
+      if (d > R + 0.3) continue;
+      need.push({ cx: pcx + dx, cz: pcz + dz, d });
+    }
+    need.sort((a, b) => a.d - b.d);
+    let made = 0;
+    for (const nd of need) {
+      const key = nd.cx + ',' + nd.cz;
+      const want = lodFor(nd.d);
+      const c = chunks.get(key);
+      if (!c) { if (made >= budget) continue; makeChunk(nd.cx, nd.cz, want); made++; }
+      else if (c.lod !== want && made < budget) {      // 距離が変わったので作り直し
+        c.mesh.geometry.dispose();
+        c.mesh.geometry = buildTerrain(c.cx, c.cz, want);
+        c.lod = want; made++;
+      }
+    }
+    for (const c of Array.from(chunks.values())) {
+      if (Math.hypot(c.cx - pcx, c.cz - pcz) > R + 1.6) disposeChunk(c);
+    }
+    return made;
+  }
+  function loadAround(px, pz, r) {                     // 開始前にまとめて読み込む
+    const old = radius; radius = r;
+    update(px, pz, 9999);
+    radius = old;
+  }
+  const _o = [];
+  function obstaclesNear(x, z) {
+    _o.length = 0;
+    const cx = Math.floor(x / CS), cz = Math.floor(z / CS);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const c = chunks.get((cx + dx) + ',' + (cz + dz));
+      if (c) for (let i = 0; i < c.obs.length; i++) _o.push(c.obs[i]);
+    }
+    return _o;
+  }
+
+  return {
+    CS, init, clear, setSeed, update, loadAround, setRadius, height, normal, pathX, pathSlope, offTrail,
+    obstaclesNear, noise, sstep, get mode() { return mode; }, get seed() { return seed; }, get chunkCount() { return chunks.size; },
+  };
+})();

@@ -1,0 +1,1723 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>無限トレイル MTB ― デザイン3案くらべ | design-kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100..800&amp;family=Noto+Sans+JP:wght@100..900&amp;family=Zen+Kaku+Gothic+New:wght@700&amp;family=Zen+Maru+Gothic:wght@700&amp;display=swap">
+<style>
+/* ---------- design-brief 自身の見た目 ---------- */
+:root{
+  color-scheme:light;
+  --pg:#f7f7f5; --pg2:#ffffff; --pln:#e4e3dd; --pln2:#cfcec6;
+  --pin:#16161a; --pmu:#6c6b66; --pac:#3d5afe; --pac-soft:#eaeeff;
+  --pok:#0a7d3f; --pbad:#c62828; --pwarn:#a35a00;
+  --sh:0 1px 2px rgba(16,16,20,.05), 0 10px 30px rgba(16,16,20,.07);
+  --pmono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme:dark;
+    --pg:#0e0f12; --pg2:#16181d; --pln:#272a31; --pln2:#3a3e47;
+    --pin:#eceef2; --pmu:#9a9fab; --pac:#8fa4ff; --pac-soft:#1c2135;
+    --pok:#4ade80; --pbad:#ff8a8a; --pwarn:#f2b45c;
+    --sh:0 1px 2px rgba(0,0,0,.4), 0 12px 34px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --pg:#0e0f12; --pg2:#16181d; --pln:#272a31; --pln2:#3a3e47;
+  --pin:#eceef2; --pmu:#9a9fab; --pac:#8fa4ff; --pac-soft:#1c2135;
+  --pok:#4ade80; --pbad:#ff8a8a; --pwarn:#f2b45c;
+  --sh:0 1px 2px rgba(0,0,0,.4), 0 12px 34px rgba(0,0,0,.35);
+}
+:root[data-theme="light"]{ color-scheme:light; }
+
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--pg);color:var(--pin);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+
+.wrap{max-width:940px;margin:0 auto;padding:0 20px}
+
+/* 上部固定バー */
+.bar{position:sticky;top:0;z-index:50;
+  background:color-mix(in srgb, var(--pg) 86%, transparent);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--pln)}
+.bar-in{max-width:940px;margin:0 auto;padding:10px 20px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bar .brand{font-weight:800;letter-spacing:.02em;font-size:13px;color:var(--pmu);
+  text-transform:uppercase;margin-right:2px;white-space:nowrap}
+.jump{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
+.jump a{display:inline-flex;align-items:center;gap:7px;
+  padding:6px 12px;border-radius:999px;text-decoration:none;
+  font-size:13px;font-weight:700;color:var(--pin);
+  border:1px solid var(--pln);background:var(--pg2);white-space:nowrap}
+.jump a:hover{border-color:var(--pln2)}
+.jump a .dot{width:10px;height:10px;border-radius:50%;flex:none;
+  box-shadow:0 0 0 1px rgba(128,128,128,.35) inset}
+.seg{display:inline-flex;border:1px solid var(--pln);border-radius:999px;
+  background:var(--pg2);padding:3px;gap:2px}
+.seg button{border:0;background:none;font:inherit;font-size:12.5px;font-weight:700;
+  color:var(--pmu);padding:5px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--pin);color:var(--pg)}
+
+/* ヘッダ */
+header.hero{padding:44px 0 8px}
+header.hero .kicker{font-size:12.5px;font-weight:800;letter-spacing:.14em;
+  color:var(--pac);text-transform:uppercase}
+header.hero h1{margin:.24em 0 .18em;font-size:clamp(30px,6.2vw,46px);line-height:1.18;
+  letter-spacing:-.02em;font-weight:800}
+header.hero .lead{font-size:17px;color:var(--pmu);max-width:36em;margin:0}
+/* flex にしているのは、5項目のとき最後の1つが伸びて空きマスができないようにするため */
+.facts{display:flex;flex-wrap:wrap;
+  gap:1px;background:var(--pln);border:1px solid var(--pln);
+  border-radius:14px;overflow:hidden;margin-top:26px}
+.facts div{background:var(--pg2);padding:13px 15px;flex:1 1 200px;min-width:0}
+.facts dt{font-size:11.5px;font-weight:800;color:var(--pmu);letter-spacing:.06em;margin:0 0 2px}
+.facts dd{margin:0;font-size:14.5px;font-weight:600;line-height:1.5}
+
+.callout{margin:26px 0 0;padding:16px 18px;border-radius:14px;
+  background:var(--pac-soft);border:1px solid color-mix(in srgb,var(--pac) 26%,transparent);
+  display:flex;gap:12px;align-items:flex-start}
+.callout svg{width:20px;height:20px;flex:none;color:var(--pac);margin-top:3px}
+.callout b.ttl{display:block;margin-bottom:2px}   /* 本文中の <b> は行内のまま */
+.callout p{margin:0;font-size:14px}
+
+details.warns{margin-top:18px;border:1px solid color-mix(in srgb,var(--pwarn) 40%,var(--pln));
+  border-radius:12px;background:color-mix(in srgb,var(--pwarn) 8%,var(--pg2));padding:0 16px}
+details.warns summary{cursor:pointer;padding:12px 0;font-weight:700;font-size:14px;color:var(--pwarn)}
+details.warns ul{margin:0 0 14px;padding-left:1.2em;font-size:13.5px;color:var(--pin)}
+details.warns li{margin:.25em 0}
+
+/* 案カード */
+.dir{margin:56px 0 0;border:1px solid var(--pln);border-radius:20px;
+  background:var(--pg2);box-shadow:var(--sh);overflow:hidden;scroll-margin-top:74px}
+.dir > .strip{height:7px;display:flex}
+.dir > .strip i{flex:1}
+.dir-head{padding:26px 24px 4px;display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.dir-head .idbox{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;
+  font-size:23px;font-weight:800;flex:none;letter-spacing:-.02em}
+.dir-head h2{margin:0;font-size:26px;letter-spacing:-.015em;font-weight:800;line-height:1.25}
+.dir-head .mood{margin:3px 0 0;color:var(--pmu);font-size:14.5px}
+.dir-head .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.tag{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;
+  background:var(--pg);border:1px solid var(--pln);color:var(--pmu)}
+.why{margin:14px 24px 0;padding:13px 15px;border-left:3px solid var(--pac);
+  background:var(--pg);border-radius:0 10px 10px 0;font-size:14.5px}
+.why b{color:var(--pac);font-size:12.5px;display:block;margin-bottom:2px;letter-spacing:.04em}
+
+.block{padding:0 24px}
+.block + .block{margin-top:30px}
+.block > h3{margin:0 0 4px;font-size:15px;font-weight:800;letter-spacing:.01em;
+  display:flex;align-items:center;gap:8px}
+.block > h3 .n{font-family:var(--pmono);font-size:11px;font-weight:700;color:var(--pg);
+  background:var(--pmu);width:19px;height:19px;border-radius:6px;display:grid;place-items:center;flex:none}
+.block > .hint{margin:0 0 13px;font-size:13px;color:var(--pmu)}
+
+/* パレット */
+.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:9px}
+.sw{border:1px solid var(--pln);border-radius:12px;overflow:hidden;background:var(--pg);
+  cursor:pointer;text-align:left;font:inherit;padding:0;display:block;width:100%;
+  transition:transform .12s ease}
+.sw:hover{transform:translateY(-2px)}
+.sw:active{transform:scale(.98)}
+.sw .c{height:52px;display:block;border-bottom:1px solid var(--pln)}
+.sw .t{padding:7px 9px 9px}
+.sw .k,.sw .r,.sw .h{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw .k{font-size:12px;font-weight:800;line-height:1.3}
+.sw .r{font-family:var(--pmono);font-size:10.5px;color:var(--pmu);margin-top:1px}
+.sw .h{font-family:var(--pmono);font-size:11.5px;font-weight:700;margin-top:3px}
+
+/* 表 */
+.tblwrap{overflow-x:auto;border:1px solid var(--pln);border-radius:13px;background:var(--pg)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:560px}
+th,td{padding:10px 13px;text-align:left;border-bottom:1px solid var(--pln);vertical-align:middle}
+th{font-size:11.5px;font-weight:800;color:var(--pmu);letter-spacing:.05em;white-space:nowrap;
+  background:color-mix(in srgb,var(--pmu) 7%,transparent)}
+tr:last-child td{border-bottom:0}
+td.n{font-family:var(--pmono);font-weight:700;white-space:nowrap}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;white-space:nowrap}
+.pill.ok{background:color-mix(in srgb,var(--pok) 16%,transparent);color:var(--pok)}
+.pill.ng{background:color-mix(in srgb,var(--pbad) 16%,transparent);color:var(--pbad)}
+.pill.mid{background:color-mix(in srgb,var(--pwarn) 18%,transparent);color:var(--pwarn)}
+.pairbox{display:inline-flex;align-items:center;gap:7px}
+.pairbox .chip2{width:34px;height:22px;border-radius:6px;display:grid;place-items:center;
+  font-size:11px;font-weight:800;border:1px solid rgba(128,128,128,.35);flex:none}
+.fixbtn{font:inherit;font-size:11.5px;font-weight:700;font-family:var(--pmono);
+  border:1px dashed var(--pok);color:var(--pok);background:transparent;
+  padding:3px 9px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.fixbtn:hover{background:color-mix(in srgb,var(--pok) 12%,transparent)}
+.alarm{margin-top:11px;padding:13px 15px;border-radius:12px;font-size:13.5px;
+  background:color-mix(in srgb,var(--pbad) 10%,transparent);
+  border:1px solid color-mix(in srgb,var(--pbad) 35%,transparent)}
+.alarm b{color:var(--pbad)}
+.alarm ul{margin:7px 0 0;padding-left:1.15em}
+.alarm li{margin:.2em 0}
+.goodnote{margin-top:11px;padding:11px 15px;border-radius:12px;font-size:13.5px;
+  background:color-mix(in srgb,var(--pok) 10%,transparent);
+  border:1px solid color-mix(in srgb,var(--pok) 30%,transparent)}
+.goodnote b{color:var(--pok)}
+
+/* フォント見本 */
+.fontcard{border:1px solid var(--pln);border-radius:14px;overflow:hidden}
+.fontcard .fh{padding:9px 14px;background:var(--pg);border-bottom:1px solid var(--pln);
+  font-size:12px;color:var(--pmu);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.fontcard .fh b{color:var(--pin);font-weight:800}
+.fontcard .fb{padding:20px}
+.specimen + .specimen{margin-top:16px;padding-top:16px;border-top:1px dashed var(--pln)}
+.specimen .lab{font-size:11px;font-weight:800;color:var(--pmu);letter-spacing:.07em;margin-bottom:5px}
+.fnote{margin-top:10px;font-size:12.5px;color:var(--pwarn)}
+
+/* 部品プレビュー */
+.pvbox{border:1px solid var(--pln);border-radius:16px;overflow:hidden}
+.pvbox .ph{padding:8px 14px;background:var(--pg);border-bottom:1px solid var(--pln);
+  font-size:12px;color:var(--pmu)}
+.split{display:grid;gap:20px;grid-template-columns:334px minmax(0,1fr);align-items:start;padding:20px}
+@media (max-width:820px){ .split{grid-template-columns:1fr} }
+.parts{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(238px,1fr));align-items:start}
+.part{display:grid;gap:8px}
+.part > .cap{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--pmu)}
+
+/* 画像 */
+.imgs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.imgs figure{margin:0;border:1px solid var(--pln);border-radius:13px;overflow:hidden;background:var(--pg)}
+.imgs img{display:block;width:100%;height:132px;object-fit:cover;background:var(--pln)}
+.imgs figcaption{padding:7px 10px;font-size:11px;color:var(--pmu);line-height:1.45}
+.heroes{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));margin-top:14px}
+.heroframe{border:1px solid var(--pln);border-radius:14px;overflow:hidden}
+.heroframe .hcap{padding:7px 12px;font-size:11.5px;color:var(--pmu);background:var(--pg);
+  border-bottom:1px solid var(--pln)}
+.noimg{padding:16px;border:1px dashed var(--pln2);border-radius:13px;font-size:13.5px;color:var(--pmu)}
+
+/* アイコン */
+.icons{display:grid;gap:9px;grid-template-columns:repeat(auto-fill,minmax(86px,1fr))}
+.iconcell{border:1px solid var(--pln);border-radius:12px;padding:12px 6px 9px;
+  display:grid;justify-items:center;gap:6px;background:var(--pg)}
+.iconcell .nm{font-family:var(--pmono);font-size:10px;color:var(--pmu);
+  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iconcell.miss{border-style:dashed;opacity:.65}
+.iconcell .box{width:30px;height:30px;display:grid;place-items:center}
+.iconcell svg{width:26px;height:26px}
+/* SVGは width/height 属性を外してあるので、置く場所ごとにCSSでサイズを決める */
+.icontint .i{display:grid;place-items:center;width:26px;height:26px;flex:none}
+.icontint svg{width:26px;height:26px}
+.icontint .cap{flex:1 1 200px;min-width:0}
+
+/* 採用ボタン */
+.adopt{margin:30px 24px 26px;padding:20px;border-radius:16px;
+  border:1px solid var(--pln);background:var(--pg);display:grid;gap:12px}
+.adopt .arow{display:flex;gap:11px;align-items:center;flex-wrap:wrap}
+.adopt button.take{border:0;border-radius:12px;padding:13px 20px;font:inherit;
+  font-size:15px;font-weight:800;cursor:pointer;transition:transform .12s ease}
+.adopt button.take:active{transform:scale(.98)}
+.adopt code{font-family:var(--pmono);font-size:12.5px;background:var(--pg2);
+  border:1px solid var(--pln);border-radius:8px;padding:3px 8px;word-break:break-all}
+.adopt .cmd{font-size:13px;color:var(--pmu)}
+.adopt details{margin-top:2px}
+.adopt summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--pmu)}
+.adopt pre{margin:10px 0 0;max-height:330px;overflow:auto;background:var(--pg2);
+  border:1px solid var(--pln);border-radius:11px;padding:13px;
+  font-family:var(--pmono);font-size:11.5px;line-height:1.6;white-space:pre;color:var(--pin)}
+
+/* 比較表 */
+.compare{margin:64px 0 0}
+.compare h2{font-size:24px;font-weight:800;letter-spacing:-.015em;margin:0 0 6px}
+.compare .hint{margin:0 0 16px;color:var(--pmu);font-size:14px}
+.compare th:first-child,.compare td:first-child{position:sticky;left:0;background:var(--pg);
+  border-right:1px solid var(--pln);font-weight:800;white-space:nowrap;z-index:1}
+.compare th{background:color-mix(in srgb,var(--pmu) 9%,var(--pg))}
+.compare td{font-size:13px}
+
+footer{margin:62px 0 70px;padding-top:22px;border-top:1px solid var(--pln);
+  color:var(--pmu);font-size:12.5px}
+footer code{font-family:var(--pmono);font-size:12px;background:var(--pg2);
+  border:1px solid var(--pln);border-radius:6px;padding:2px 6px}
+
+/* 長いパスやアプリ名で横スクロールが出ないようにする（スマホで効く） */
+code,.adopt .cmd,footer{overflow-wrap:anywhere}
+header.hero h1,header.hero .lead,.facts dd,.why,.dir-head h2,.dir-head .mood,
+.block > .hint,.compare td,.iconcell .nm{overflow-wrap:anywhere}
+
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);
+  z-index:99;padding:11px 20px;border-radius:999px;
+  background:var(--pin);color:var(--pg);font-size:13.5px;font-weight:700;
+  box-shadow:0 10px 30px rgba(0,0,0,.28);opacity:0;pointer-events:none;
+  transition:opacity .18s ease, transform .18s ease}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- 案ごとのプレビュー（変数は .pv[data-dir] 側で切り替わる） ---------- */
+.pv{background:var(--bg);color:var(--text);
+  font-family:var(--font-body);font-weight:var(--fw-body);
+  font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums}
+/* インラインSVGは width/height 属性を外してあるので、サイズ指定を必ずどこかで当てる。
+   :where() は詳細度0なので、下のどの個別ルールにも負ける安全網。 */
+.pv :where(svg){width:20px;height:20px;flex:none}
+.pv .hd{font-family:var(--font-heading);font-weight:var(--fw-head);line-height:1.35}
+.pv .mu{color:var(--muted)}
+.pv .num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+
+.pv .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  border:1px solid transparent;border-radius:var(--r);
+  padding:11px 15px;min-height:42px;font:inherit;font-family:var(--font-body);
+  font-weight:600;font-size:14px;cursor:pointer;
+  background:var(--surface-2);color:var(--text);transition:transform .12s ease}
+.pv .btn:active{transform:scale(.98)}
+.pv .btn svg{width:17px;height:17px;flex:none}
+.pv .btn-primary{background:var(--primary);color:var(--on-primary);box-shadow:var(--shadow-accent)}
+.pv .btn-ghost{background:transparent;color:var(--text);border-color:var(--border)}
+.pv .btn-danger{background:var(--danger);color:var(--on-danger)}
+.pv .btn-off{opacity:.42;cursor:not-allowed;box-shadow:none}
+.pv .btnrow{display:flex;gap:8px;flex-wrap:wrap}
+
+.pv .card{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:calc(15px * var(--dens));box-shadow:var(--shadow)}
+.pv .card .t{font-family:var(--font-heading);font-weight:700;font-size:16px;line-height:1.35}
+.pv .card .m{font-size:12px;color:var(--muted);margin-top:3px}
+.pv .card .b{font-size:14px;margin-top:9px}
+
+.pv .field{display:grid;gap:6px}
+.pv .field label{font-size:13px;color:var(--muted);font-weight:600}
+.pv .inp{width:100%;background:var(--bg-2);color:var(--text);
+  border:1px solid var(--border);border-radius:var(--r);
+  padding:11px 12px;font:inherit;font-family:var(--font-body);font-size:14px}
+.pv .inp.focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.pv .inp.bad{border-color:var(--danger);background:var(--danger-soft)}
+.pv .ferr{color:var(--danger);font-size:12px;display:flex;align-items:center;gap:5px}
+.pv .ferr svg{width:14px;height:14px}
+
+.pv .tabbar{display:flex;background:var(--overlay);border-top:1px solid var(--border);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.pv .tabbar span{flex:1;display:grid;justify-items:center;gap:3px;padding:9px 0 11px;
+  color:var(--muted);font-size:12px;font-weight:600}
+.pv .tabbar span.on{color:var(--primary)}
+.pv .tabbar svg{width:21px;height:21px}
+
+.pv .lrow{display:flex;align-items:center;gap:11px;
+  padding:calc(11px * var(--dens)) 13px;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--r)}
+.pv .lrow + .lrow{margin-top:6px}
+.pv .lrow .ic{display:grid;place-items:center;width:33px;height:33px;flex:none;
+  border-radius:var(--r-sm);background:var(--primary-soft);color:var(--primary)}
+.pv .lrow .ic svg{width:18px;height:18px}
+.pv .lrow .bd{flex:1;min-width:0}
+.pv .lrow .tt{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pv .lrow .ss{font-size:12px;color:var(--muted)}
+.pv .lrow .vv{font-family:var(--font-mono);font-weight:700;font-size:14px}
+.pv .lrow .chev{display:grid;place-items:center;color:var(--muted);flex:none}
+.pv .lrow .chev svg{width:16px;height:16px}
+
+.pv .prog{height:10px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.pv .prog i{display:block;height:100%;border-radius:inherit;background:var(--primary)}
+.pv .ringwrap{display:flex;align-items:center;gap:14px}
+.pv .ring{transform:rotate(-90deg);flex:none}
+.pv .ring .tr{stroke:var(--surface-2)}
+.pv .ring .br{stroke:var(--primary);stroke-linecap:round}
+
+.pv .stat{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:calc(14px * var(--dens));display:grid;gap:3px}
+.pv .stat .n{font-family:var(--font-mono);font-size:32px;font-weight:700;line-height:1}
+.pv .stat .k{font-size:12px;color:var(--muted)}
+.pv .stat .d{font-size:12px;font-weight:600}
+.pv .stat .d.up{color:var(--success)} .pv .stat .d.dn{color:var(--danger)}
+.pv .stats2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.pv .toast{display:inline-flex;align-items:center;gap:8px;padding:11px 16px;border-radius:999px;
+  background:var(--surface-2);color:var(--text);border:1px solid var(--border);
+  box-shadow:var(--shadow);font-size:13px;font-weight:600}
+.pv .toast svg{width:16px;height:16px;color:var(--success)}
+
+.pv .scrim{background:var(--scrim);border-radius:var(--r-lg);padding:20px 14px;
+  display:grid;place-items:center;border:1px solid var(--border)}
+.pv .modal{width:100%;max-width:280px;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:17px;box-shadow:var(--shadow-lg);display:grid;gap:10px}
+.pv .modal .t{font-family:var(--font-heading);font-weight:700;font-size:16px}
+.pv .modal .b{font-size:13px;color:var(--muted);line-height:1.6}
+
+.pv .empty{display:grid;justify-items:center;gap:10px;padding:24px 14px;text-align:center;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg)}
+.pv .empty .art{width:84px;height:84px;border-radius:999px;display:grid;place-items:center;
+  background:radial-gradient(circle at 30% 25%, var(--primary-soft), transparent 72%), var(--surface-2);
+  color:var(--primary)}
+.pv .empty .art svg{width:36px;height:36px}
+.pv .empty .t{font-family:var(--font-heading);font-weight:700;font-size:15px}
+.pv .empty .b{font-size:13px;color:var(--muted);max-width:24em;line-height:1.6}
+
+.pv .chip{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
+  font-size:12px;font-weight:600;background:var(--surface-2);color:var(--muted);
+  border:1px solid var(--border)}
+.pv .chip.on{background:var(--primary-soft);color:var(--primary);border-color:transparent}
+
+/* 端末モック */
+.phone{border:1px solid var(--border);border-radius:26px;overflow:hidden;
+  background:var(--bg);display:flex;flex-direction:column;min-height:540px;
+  box-shadow:var(--shadow-lg)}
+.phone .ph-top{display:flex;align-items:center;justify-content:space-between;
+  padding:calc(14px * var(--dens)) 16px 10px;background:var(--overlay);
+  border-bottom:1px solid var(--border)}
+.phone .ph-top .ti{font-family:var(--font-heading);font-weight:var(--fw-head);font-size:18px}
+.phone .ph-top .gr{color:var(--muted)}
+.phone .ph-top svg{width:21px;height:21px}
+.phone .ph-body{flex:1;padding:calc(15px * var(--dens)) 15px calc(20px * var(--dens));
+  display:grid;gap:calc(16px * var(--dens));align-content:start}
+.phone .lab{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+
+.pv .heroimg{position:relative;overflow:hidden}
+.pv .heroimg img{display:block;width:100%;height:172px;object-fit:cover}
+.pv .heroimg .ov{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  padding:16px;gap:5px}
+.pv .heroimg .ov .t{font-family:var(--font-heading);font-weight:var(--fw-head);font-size:21px;
+  color:var(--text);line-height:1.3}
+.pv .heroimg .ov .s{font-size:12.5px;color:var(--muted)}
+.pv .herocss{height:172px;display:flex;flex-direction:column;justify-content:flex-end;padding:16px;gap:5px;
+  background:
+    radial-gradient(760px 340px at 82% -14%, color-mix(in srgb, var(--primary) 32%, transparent), transparent 62%),
+    radial-gradient(600px 320px at -8% 114%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 62%),
+    linear-gradient(180deg, var(--bg), var(--bg-2))}
+.pv .herocss .t{font-family:var(--font-heading);font-weight:var(--fw-head);font-size:21px;line-height:1.3}
+.pv .herocss .s{font-size:12.5px;color:var(--muted)}
+
+[data-dir="A"]{--bg:#17120F;--surface:#221A15;--border:#3A2C22;--text:#FBEFE3;--muted:#C2AD9A;--primary:#FF8A3D;--on-primary:#1A0F08;--accent:#FFD166;--danger:#FF5C5C;--success:#7BD88F;--on-danger:#0B0B0B;--on-success:#0B0B0B;--bg-2:#201915;--surface-2:#32261F;--line-2:#513D2F;--muted-2:#AD9177;--primary-soft:color-mix(in srgb, #FF8A3D 16%, transparent);--danger-soft:color-mix(in srgb, #FF5C5C 14%, transparent);--overlay:color-mix(in srgb, #17120F 88%, transparent);--scrim:color-mix(in srgb, #17120F 62%, transparent);--r-sm:10px;--r:14px;--r-lg:18px;--shadow:0 8px 24px rgba(0,0,0,.35);--shadow-lg:0 12px 40px rgba(0,0,0,.24);--shadow-accent:0 8px 24px color-mix(in srgb, #FF8A3D 30%, transparent);--font-heading:"Zen Kaku Gothic New",-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;--font-body:"Noto Sans JP",-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;--font-mono:"JetBrains Mono","Noto Sans JP",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--fw-head:700;--fw-body:400;--dens:1.00;}
+[data-dir="B"]{--bg:#F3F1E8;--surface:#FFFFFF;--border:#D8D4C3;--text:#1F2A21;--muted:#566158;--primary:#2F7D4F;--on-primary:#FFFFFF;--accent:#E58A1F;--danger:#C0392B;--success:#2F7D4F;--on-danger:#FFFFFF;--on-success:#FFFFFF;--bg-2:#EEEBDE;--surface-2:#F6F6F6;--line-2:#CAC4AD;--muted-2:#707F73;--primary-soft:color-mix(in srgb, #2F7D4F 16%, transparent);--danger-soft:color-mix(in srgb, #C0392B 14%, transparent);--overlay:color-mix(in srgb, #F3F1E8 88%, transparent);--scrim:color-mix(in srgb, #F3F1E8 62%, transparent);--r-sm:12px;--r:16px;--r-lg:20px;--shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.08);--shadow-lg:0 12px 40px rgba(0,0,0,.24);--shadow-accent:0 8px 24px color-mix(in srgb, #2F7D4F 30%, transparent);--font-heading:"Zen Maru Gothic",-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;--font-body:"Noto Sans JP",-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;--font-mono:"JetBrains Mono","Noto Sans JP",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--fw-head:700;--fw-body:400;--dens:1.18;}
+[data-dir="C"]{--bg:#0D0D0D;--surface:#1A1A1A;--border:#333333;--text:#F5F5F5;--muted:#A8A8A8;--primary:#FFE600;--on-primary:#111111;--accent:#00D1FF;--danger:#FF3B30;--success:#34C759;--on-danger:#0B0B0B;--on-success:#0B0B0B;--bg-2:#151515;--surface-2:#272727;--line-2:#454545;--muted-2:#8C8C8C;--primary-soft:color-mix(in srgb, #FFE600 16%, transparent);--danger-soft:color-mix(in srgb, #FF3B30 14%, transparent);--overlay:color-mix(in srgb, #0D0D0D 88%, transparent);--scrim:color-mix(in srgb, #0D0D0D 62%, transparent);--r-sm:6px;--r:8px;--r-lg:10px;--shadow:none;--shadow-lg:0 12px 40px rgba(0,0,0,.24);--shadow-accent:0 8px 24px color-mix(in srgb, #FFE600 30%, transparent);--font-heading:"Noto Sans JP",-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;--font-body:"Noto Sans JP",-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;--font-mono:"JetBrains Mono","Noto Sans JP",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--fw-head:700;--fw-body:400;--dens:1.00;}</style>
+</head><body>
+<div class="bar"><div class="bar-in">
+<span class="brand">design&nbsp;kit</span>
+<nav class="jump">
+<a href="#top">▲ 上へ</a>
+<a href="#dir-A"><i class="dot" style="background:#FF8A3D"></i>案 A</a>
+<a href="#dir-B"><i class="dot" style="background:#2F7D4F"></i>案 B</a>
+<a href="#dir-C"><i class="dot" style="background:#FFE600"></i>案 C</a>
+<a href="#compare">くらべる表</a>
+</nav>
+<div class="seg" role="group" aria-label="この画面の背景"><button type="button" data-theme="auto">おまかせ</button><button type="button" data-theme="light">ライト背景</button><button type="button" data-theme="dark">ダーク背景</button></div>
+</div></div>
+<div class="wrap" id="top">
+<header class="hero">
+<div class="kicker">デザイン方針をえらぶ</div>
+<h1>無限トレイル MTB</h1>
+<p class="lead">ランダム生成の無限の山道をリアル物理のマウンテンバイクで下る3Dゲーム</p>
+<dl class="facts">
+<div><dt>つくるもの</dt><dd>無限トレイル MTB</dd></div>
+<div><dt>なんのため</dt><dd>ランダム生成の無限の山道をリアル物理のマウンテンバイクで下る3Dゲーム</dd></div>
+<div><dt>だれが使う</dt><dd>ブラウザでサクッと遊びたい人</dd></div>
+<div><dt>どこで動く</dt><dd>単一HTML（three.js・ローカル同梱）</dd></div>
+<div><dt>いつ使う</dt><dd>机に座って5〜15分、キーボードで遊ぶ</dd></div>
+</dl>
+<div class="callout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="1"/></svg><div><b class="ttl">3つの案から1つ選んでください。</b><p>下にスクロールすると、案ごとに「色」「文字」「実際のボタンや画面」が並んでいます。見て、いちばんしっくり来たものの<b>「この案にする」</b>を押すだけでOKです。決めきれなければ<b>案A</b>で進めます。</p></div></div>
+<details class="warns"><summary>⚠ 気になる点が 2 件あります（クリックで開く）</summary><ul>
+<li>写真フォルダが見つかりません: /Users/so/mtb-game/design/images（写真なしで進めます）</li>
+<li>アイコンフォルダが見つかりません: /Users/so/mtb-game/design/icons（内蔵の線アイコンで代用します）</li>
+</ul></details>
+</header>
+<section class="dir" id="dir-A" data-dir="A">
+<div class="strip"><i style="background:#17120F"></i><i style="background:#221A15"></i><i style="background:#3A2C22"></i><i style="background:#C2AD9A"></i><i style="background:#FBEFE3"></i><i style="background:#FF8A3D"></i><i style="background:#FFD166"></i><i style="background:#7BD88F"></i><i style="background:#FF5C5C"></i></div>
+<div class="dir-head">
+<div class="idbox" style="background:#FF8A3D;color:#1A0F08">A</div>
+<div style="flex:1;min-width:200px">
+<h2>夕焼けトレイル</h2>
+<p class="mood">あたたかい / 疾走感 / 半透明パネル</p>
+<div class="tags">
+<span class="tag">暗い画面</span>
+<span class="tag">標準</span>
+<span class="tag">角丸 14px</span>
+<span class="tag">Zen Kaku Gothic New / Noto Sans JP</span>
+<span class="tag" style="">最低コントラスト 7.93:1</span>
+</div></div></div>
+<div class="why"><b>なぜこの案か</b>ゲーム画面は森と空が主役なので、HUDは暗く透ける夕焼け色にして景色の邪魔をしないため</div>
+<div class="block" style="margin-top:26px"><h3><span class="n">1</span>色（10色セット）</h3><p class="hint">クリックするとHEXがコピーされます。役割が決まっているので、この10色だけで画面ぜんぶ作れます。</p>
+<div class="pal"><button class="sw" type="button" data-copy="#17120F" title="クリックでHEXをコピー"><span class="c" style="background:#17120F"></span><span class="t"><span class="k">背景</span><span class="r">bg</span><span class="h">#17120F</span></span></button><button class="sw" type="button" data-copy="#221A15" title="クリックでHEXをコピー"><span class="c" style="background:#221A15"></span><span class="t"><span class="k">面・カード</span><span class="r">surface</span><span class="h">#221A15</span></span></button><button class="sw" type="button" data-copy="#3A2C22" title="クリックでHEXをコピー"><span class="c" style="background:#3A2C22"></span><span class="t"><span class="k">罫線</span><span class="r">border</span><span class="h">#3A2C22</span></span></button><button class="sw" type="button" data-copy="#FBEFE3" title="クリックでHEXをコピー"><span class="c" style="background:#FBEFE3"></span><span class="t"><span class="k">本文の文字</span><span class="r">text</span><span class="h">#FBEFE3</span></span></button><button class="sw" type="button" data-copy="#C2AD9A" title="クリックでHEXをコピー"><span class="c" style="background:#C2AD9A"></span><span class="t"><span class="k">うすい文字</span><span class="r">muted</span><span class="h">#C2AD9A</span></span></button><button class="sw" type="button" data-copy="#FF8A3D" title="クリックでHEXをコピー"><span class="c" style="background:#FF8A3D"></span><span class="t"><span class="k">主役の色</span><span class="r">primary</span><span class="h">#FF8A3D</span></span></button><button class="sw" type="button" data-copy="#1A0F08" title="クリックでHEXをコピー"><span class="c" style="background:#1A0F08"></span><span class="t"><span class="k">主役の上の文字</span><span class="r">onPrimary</span><span class="h">#1A0F08</span></span></button><button class="sw" type="button" data-copy="#FFD166" title="クリックでHEXをコピー"><span class="c" style="background:#FFD166"></span><span class="t"><span class="k">差し色</span><span class="r">accent</span><span class="h">#FFD166</span></span></button><button class="sw" type="button" data-copy="#FF5C5C" title="クリックでHEXをコピー"><span class="c" style="background:#FF5C5C"></span><span class="t"><span class="k">危険</span><span class="r">danger</span><span class="h">#FF5C5C</span></span></button><button class="sw" type="button" data-copy="#7BD88F" title="クリックでHEXをコピー"><span class="c" style="background:#7BD88F"></span><span class="t"><span class="k">成功</span><span class="r">success</span><span class="h">#7BD88F</span></span></button></div>
+</div>
+<div class="block"><h3><span class="n">2</span>読みやすさの検査</h3><p class="hint">背景と文字の明るさの差を数字で見ます。4.5:1 以上あれば、たいていの人がふつうに読めます（WCAG AA）。3.0 未満は「文字として使ってはいけない」ライン。</p>
+<div class="tblwrap"><table><thead><tr><th>組み合わせ</th><th>コントラスト比</th><th>判定</th><th>目安</th><th>修正案</th></tr></thead><tbody><tr><td><span class="pairbox"><span class="chip2" style="background:#17120F;color:#FBEFE3">Aa</span><span>本文の文字 / 背景</span></span></td><td class="n">16.42:1</td><td><span class="pill ok">AAA</span></td><td style="color:var(--pmu);font-size:12px">4.5 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr><tr><td><span class="pairbox"><span class="chip2" style="background:#17120F;color:#C2AD9A">Aa</span><span>うすい文字 / 背景</span></span></td><td class="n">8.62:1</td><td><span class="pill ok">AAA</span></td><td style="color:var(--pmu);font-size:12px">4.5 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr><tr><td><span class="pairbox"><span class="chip2" style="background:#221A15;color:#FBEFE3">Aa</span><span>本文の文字 / カード面</span></span></td><td class="n">15.13:1</td><td><span class="pill ok">AAA</span></td><td style="color:var(--pmu);font-size:12px">4.5 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr><tr><td><span class="pairbox"><span class="chip2" style="background:#FF8A3D;color:#1A0F08">Aa</span><span>主役ボタンの文字 / 主役の色</span></span></td><td class="n">8.03:1</td><td><span class="pill ok">AAA</span></td><td style="color:var(--pmu);font-size:12px">4.5 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr><tr><td><span class="pairbox"><span class="chip2" style="background:#17120F;color:#FF8A3D">Aa</span><span>主役の色 / 背景</span></span></td><td class="n">7.93:1</td><td><span class="pill ok">十分</span></td><td style="color:var(--pmu);font-size:12px">3.0 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr><tr><td><span class="pairbox"><span class="chip2" style="background:#17120F;color:#FFD166">Aa</span><span>差し色 / 背景</span></span></td><td class="n">12.89:1</td><td><span class="pill ok">十分</span></td><td style="color:var(--pmu);font-size:12px">3.0 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr><tr><td><span class="pairbox"><span class="chip2" style="background:#221A15;color:#FF5C5C">Aa</span><span>危険の色 / カード面</span></span></td><td class="n">5.66:1</td><td><span class="pill ok">AA</span></td><td style="color:var(--pmu);font-size:12px">4.5 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr><tr><td><span class="pairbox"><span class="chip2" style="background:#221A15;color:#7BD88F">Aa</span><span>成功の色 / カード面</span></span></td><td class="n">9.83:1</td><td><span class="pill ok">AAA</span></td><td style="color:var(--pmu);font-size:12px">4.5 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr></tbody></table></div><div class="goodnote"><b>ぜんぶ合格。</b> この配色なら、明るい屋外でも文字が読めます。</div>
+</div>
+<div class="block"><h3><span class="n">3</span>文字（実際に読み込んで表示）</h3><p class="hint">日本語と英数字の両方を出しています。12pxの注記が読めるか、大きい数字が詰まって見えないかを確認してください。</p>
+<div class="fontcard"><div class="fh"><span>見出し <b>Zen Kaku Gothic New</b>（ゴシック / 太さ 700）　本文 <b>Noto Sans JP</b>（ゴシック / 太さ 400）　等幅 <b>JetBrains Mono</b></span><span>実際に読み込んで表示しています</span></div><div class="fb"><div class="specimen"><div class="lab">みだし 28px</div><div style="font-family:&quot;Zen Kaku Gothic New&quot;,-apple-system,BlinkMacSystemFont,&quot;Hiragino Sans&quot;,&quot;Noto Sans JP&quot;,system-ui,sans-serif;font-weight:700;font-size:28px;line-height:1.35;color:var(--pin)">きょうの積み上げ 3時間20分</div><div style="font-family:&quot;Zen Kaku Gothic New&quot;,-apple-system,BlinkMacSystemFont,&quot;Hiragino Sans&quot;,&quot;Noto Sans JP&quot;,system-ui,sans-serif;font-weight:700;font-size:28px;line-height:1.35;color:var(--pin)">Today&rsquo;s Focus Streak</div></div><div class="specimen"><div class="lab">本文 15px</div><div style="font-family:&quot;Noto Sans JP&quot;,-apple-system,BlinkMacSystemFont,&quot;Hiragino Sans&quot;,&quot;Noto Sans JP&quot;,system-ui,sans-serif;font-weight:400;font-size:15px;line-height:1.75;color:var(--pin)">寝る前に見る画面なので、まぶしくない色にしています。タイマーを止めると、その日の記録が自動でグラフに反映されます。設定はあとから何度でも変えられます。<br>The quick brown fox jumps over the lazy dog. 0123456789</div></div><div class="specimen"><div class="lab">注記 12px（ここが読めるかが勝負）</div><div style="font-family:&quot;Noto Sans JP&quot;,-apple-system,BlinkMacSystemFont,&quot;Hiragino Sans&quot;,&quot;Noto Sans JP&quot;,system-ui,sans-serif;font-weight:400;font-size:12px;line-height:1.6;color:var(--pmu)">最終更新 2026/08/28 07:12 ・ 前回から +14分 ・ 目標まであと 40分</div></div><div class="specimen"><div class="lab">大きい数字（タイマー・記録）</div><div style="font-family:&quot;JetBrains Mono&quot;,&quot;Noto Sans JP&quot;,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;font-size:52px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--pin)">25:00</div><div style="font-family:&quot;JetBrains Mono&quot;,&quot;Noto Sans JP&quot;,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--pmu);margin-top:6px">1,284 / 3,000 pt</div></div></div></div>
+</div>
+<div class="block"><h3><span class="n">4</span>UI部品（実物）</h3><p class="hint">左が実際のスマホ画面のイメージ、右が部品ひとつずつです。</p>
+<div class="pvbox"><div class="ph">この案の色・フォント・角丸・影をそのまま当てた「実物」です</div><div class="split"><div class="pv phone"><div class="ph-top"><span class="ti">きょう</span><span class="gr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9"/></svg></span></div><div class="ph-body"><div class="stats2"><div class="stat"><span class="n">3<span style="font-size:16px">h</span>20</span><span class="k">きょうの勉強時間</span><span class="d up">+42分 きのうより</span></div><div class="stat"><span class="n">7</span><span class="k">連続日数</span><span class="d dn">-1 記録更新まで</span></div></div><div class="card"><div class="ringwrap"><svg class="ring" width="68" height="68" viewBox="0 0 68 68" aria-hidden="true" style="width:68px;height:68px;flex:none"><circle class="tr" cx="34" cy="34" r="30" fill="none" stroke-width="8"/><circle class="br" cx="34" cy="34" r="30" fill="none" stroke-width="8" stroke-dasharray="135.72 52.78"/></svg><div style="flex:1"><div class="t">週の目標</div><div class="m">14時間中 10時間6分</div><div class="prog" style="margin-top:10px"><i style="width:72%"></i></div></div></div></div><div><div class="lab" style="margin-bottom:7px">きょうやること</div><div class="lrow"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.5 5 8.4 4.3 4 4.5v13c4.4-.2 6.5.5 8 2 1.5-1.5 3.6-2.2 8-2v-13c-4.4-.2-6.5.5-8 2Z"/><path d="M12 6.5V21"/></svg></span><span class="bd"><span class="tt">英単語 60個</span><span class="ss" style="display:block">きのうの続きから</span></span><span class="vv">12分</span><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></div><div class="lrow"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="1"/></svg></span><span class="bd"><span class="tt">数学 青チャート</span><span class="ss" style="display:block">例題 42〜48</span></span><span class="vv">35分</span><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></div><div class="lrow"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.6h-4.6"/></svg></span><span class="bd"><span class="tt">復習カード</span><span class="ss" style="display:block">8枚たまってます</span></span><span class="vv">8枚</span><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></div></div><button class="btn btn-primary" style="width:100%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.2 19 12 8 18.8V5.2Z"/></svg> 勉強をはじめる</button></div><div class="tabbar"><span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.6V21h14V9.6"/><path d="M10 21v-6h4v6"/></svg>きょう</span><span class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M6.5 20v-7"/><path d="M12 20V5"/><path d="M17.5 20v-10"/></svg>記録</span><span class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.5 5 8.4 4.3 4 4.5v13c4.4-.2 6.5.5 8 2 1.5-1.5 3.6-2.2 8-2v-13c-4.4-.2-6.5.5-8 2Z"/><path d="M12 6.5V21"/></svg>カード</span><span class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9"/></svg>設定</span></div></div><div class="parts"><div class="part"><span class="cap">ボタン 4種</span><div class="pv" style="padding:14px;border:1px solid var(--border);border-radius:var(--r-lg)"><div class="btnrow"><button class="btn btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4 10-11"/></svg> 保存する</button><button class="btn btn-ghost">あとで</button><button class="btn btn-danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4h5v3M6.5 7 7.6 20h8.8L17.5 7"/></svg> 削除</button><button class="btn btn-off">送信ちゅう…</button></div></div></div><div class="part"><span class="cap">カード</span><div class="pv" style="padding:14px;border:1px solid var(--border);border-radius:var(--r-lg)"><div class="card"><div class="t">数学 II・B 三角関数</div><div class="m">きのう 21:40 ・ 32分 ・ 正答率 78%</div><div class="b">加法定理のところでつまずいています。あしたの朝もう一度やると定着しやすいです。</div><div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap"><span class="chip on">復習おすすめ</span><span class="chip">数学</span></div></div></div></div><div class="part"><span class="cap">入力欄（エラーあり）</span><div class="pv" style="padding:14px;border:1px solid var(--border);border-radius:var(--r-lg);display:grid;gap:12px"><div class="field"><label>目標の勉強時間</label><div class="inp focus">3時間30分</div></div><div class="field"><label>1日の上限</label><div class="inp bad">0分</div><span class="ferr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.2 21 19.5H3L12 4.2Z"/><path d="M12 10v4M12 16.6v.2"/></svg> 1分以上にしてください</span></div></div></div><div class="part"><span class="cap">下タブバー</span><div class="pv" style="border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden"><div style="height:56px;background:var(--bg)"></div><div class="tabbar"><span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.6V21h14V9.6"/><path d="M10 21v-6h4v6"/></svg>きょう</span><span class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M6.5 20v-7"/><path d="M12 20V5"/><path d="M17.5 20v-10"/></svg>記録</span><span class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.5 5 8.4 4.3 4 4.5v13c4.4-.2 6.5.5 8 2 1.5-1.5 3.6-2.2 8-2v-13c-4.4-.2-6.5.5-8 2Z"/><path d="M12 6.5V21"/></svg>カード</span><span class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9"/></svg>設定</span></div></div></div><div class="part"><span class="cap">リスト行</span><div class="pv" style="padding:14px;border:1px solid var(--border);border-radius:var(--r-lg)"><div class="lrow"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a6 6 0 0 0 6-6c0-4.2-6-10-6-10S6 11.8 6 16a6 6 0 0 0 6 6Z"/><path d="M12 22a2.4 2.4 0 0 0 2.4-2.4c0-1.7-2.4-4.4-2.4-4.4s-2.4 2.7-2.4 4.4A2.4 2.4 0 0 0 12 22Z"/></svg></span><span class="bd"><span class="tt">朝の英単語</span><span class="ss" style="display:block">毎日 7:00</span></span><span class="vv">21日</span></div><div class="lrow"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a8.6 8.6 0 1 0 10.8 10.8Z"/></svg></span><span class="bd"><span class="tt">寝る前の復習</span><span class="ss" style="display:block">毎日 22:30</span></span><span class="vv">4日</span></div></div></div><div class="part"><span class="cap">進捗バー と リング</span><div class="pv" style="padding:16px;border:1px solid var(--border);border-radius:var(--r-lg);display:grid;gap:14px"><div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><span class="mu">今週の目標</span><span class="num">72%</span></div><div class="prog"><i style="width:72%"></i></div></div><div class="ringwrap"><svg class="ring" width="60" height="60" viewBox="0 0 60 60" aria-hidden="true" style="width:60px;height:60px;flex:none"><circle class="tr" cx="30" cy="30" r="26.5" fill="none" stroke-width="7"/><circle class="br" cx="30" cy="30" r="26.5" fill="none" stroke-width="7" stroke-dasharray="74.93 91.58"/></svg><div><div style="font-weight:600;font-size:14px">集中モード</div><div class="mu" style="font-size:12px">のこり 13分45秒</div></div></div></div></div><div class="part"><span class="cap">トースト と モーダル</span><div class="pv" style="padding:14px;border:1px solid var(--border);border-radius:var(--r-lg);display:grid;gap:12px;justify-items:center"><span class="toast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4 10-11"/></svg> 記録を保存しました</span><div class="scrim" style="width:100%"><div class="modal"><div class="t">この記録を消しますか？</div><div class="b">消すと元にもどせません。</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-ghost">やめる</button><button class="btn btn-danger">消す</button></div></div></div></div></div><div class="part"><span class="cap">空状態（データが無いとき）</span><div class="pv" style="padding:14px;border:1px solid var(--border);border-radius:var(--r-lg)"><div class="empty"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-3.3-2.4-6-6-6 0 3.3 2.4 6 6 6Z"/><path d="M12 13c0-3.3 2.4-6 6-6 0 3.3-2.4 6-6 6Z"/></svg></span><span class="t">まだ記録がありません</span><span class="b">「勉強をはじめる」を押すと、ここに今日の積み上げが出ます。</span><button class="btn btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> さいしょの記録をつける</button></div></div></div><div class="part"><span class="cap">統計タイル</span><div class="pv" style="padding:14px;border:1px solid var(--border);border-radius:var(--r-lg)"><div class="stats2"><div class="stat"><span class="n">128</span><span class="k">おぼえた単語</span><span class="d up">+12 きのう</span></div><div class="stat"><span class="n">86<span style="font-size:16px">%</span></span><span class="k">正答率</span><span class="d dn">-3 きのう</span></div></div></div></div></div></div></div>
+</div>
+<div class="block"><h3><span class="n">5</span>写真</h3><p class="hint">「空っぽの画面」に置く絵として使えるかを見てください。ヒーロー画像より、空状態に置くほうが効きます。</p>
+<div class="noimg">この案に使える写真がまだありません。<code>fetch_images.py</code> で集めるか、下の「写真を使わない案」で進めてもじゅうぶん成立します。</div><div class="heroes"><div class="heroframe"><div class="hcap">写真を使わない案 — パレットだけでCSSグラデーションを作る（オフラインPWA向き・軽い）</div><div class="pv"><div class="herocss"><span class="t">今夜も、すこしだけ。</span><span class="s">つづけた日数 21日 ・ 平均 42分</span></div></div></div></div>
+</div>
+<div class="block"><h3><span class="n">6</span>アイコン</h3><p class="hint">絵文字とまぜないこと。1画面ではどちらかに統一します。</p>
+<div class="pv icons" style="background:transparent;color:var(--text)"><div class="iconcell"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><circle cx="12" cy="14" r="8"/><path d="M12 10.5V14"/></svg></span><span class="nm" title="timer">timer</span></div><div class="iconcell"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a6 6 0 0 0 6-6c0-4.2-6-10-6-10S6 11.8 6 16a6 6 0 0 0 6 6Z"/><path d="M12 22a2.4 2.4 0 0 0 2.4-2.4c0-1.7-2.4-4.4-2.4-4.4s-2.4 2.7-2.4 4.4A2.4 2.4 0 0 0 12 22Z"/></svg></span><span class="nm" title="flame">flame</span></div><div class="iconcell"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v4.6a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v1.6A3.4 3.4 0 0 0 8.4 11M16 6h3v1.6A3.4 3.4 0 0 1 15.6 11"/><path d="M12 13v4M9.5 21h5M10.5 17h3"/></svg></span><span class="nm" title="trophy">trophy</span></div></div><div class="pv icontint" style="margin-top:10px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r);display:flex;gap:14px;flex-wrap:wrap;align-items:center"><span class="i" style="color:#FBEFE3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><circle cx="12" cy="14" r="8"/><path d="M12 10.5V14"/></svg></span><span class="i" style="color:#C2AD9A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><circle cx="12" cy="14" r="8"/><path d="M12 10.5V14"/></svg></span><span class="i" style="color:#FF8A3D"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><circle cx="12" cy="14" r="8"/><path d="M12 10.5V14"/></svg></span><span class="i" style="color:#FFD166"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><circle cx="12" cy="14" r="8"/><path d="M12 10.5V14"/></svg></span><span class="i" style="color:#7BD88F"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><circle cx="12" cy="14" r="8"/><path d="M12 10.5V14"/></svg></span><span class="i" style="color:#FF5C5C"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><circle cx="12" cy="14" r="8"/><path d="M12 10.5V14"/></svg></span><span class="cap mu" style="font-size:12px">↑ 同じアイコンにパレットの色を当てたところ</span></div><p class="hint" style="margin-top:10px">色は <code>currentColor</code> なので、CSSの <code>color:</code> だけで変わります。SVGを1個 400バイト前後なので、20個入れても10KBほど。単一HTMLにそのまま貼れます。（3個は内蔵の線アイコンで代用しています）</p>
+</div>
+<div class="adopt"><div class="arow">
+<button class="take" type="button" data-copy-tokens="tok-A" data-dir-id="A" style="background:#FF8A3D;color:#1A0F08">この案にする（tokens.css をコピー）</button>
+<span class="pill ok">この案を tokens.css に書き出しずみ</span>
+</div>
+<div class="cmd">押すと CSS がクリップボードに入ります。ファイルとして書き出すなら、ターミナルでこれ:<br><code>python3 make_moodboard.py --spec design/direction.json --out design/design-brief.html --emit-tokens A</code></div>
+<details><summary>tokens.css の中身を見る（手でコピーしたいとき）</summary><pre id="tok-A">/* ============================================================
+   無限トレイル MTB ― デザイントークン  (案 A: 夕焼けトレイル)
+   design-kit / make_moodboard.py が自動生成しました。
+
+   ■ 単一HTMLアプリへの貼り方
+     1) このファイルの中身を丸ごとコピーする
+     2) index.html の &lt;head&gt; の中に style 要素を作って、その中に貼り付ける
+        （外部ファイルにしなくてOK）
+     3) フォントを使うなら、その style 要素の *前* にこの1行を置く:
+        &lt;link rel=&quot;stylesheet&quot; href=&quot;https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100..800&amp;family=Noto+Sans+JP:wght@100..900&amp;family=Zen+Kaku+Gothic+New:wght@700&amp;display=swap&quot;&gt;
+        オフラインPWAで外部URLを入れたくないときは、この link を入れなくてOK。
+        --font-body 等はシステムフォントに自動で落ちるので崩れません。
+     4) &lt;meta name=&quot;theme-color&quot; content=&quot;#17120F&quot;&gt; と
+        manifest.json の theme_color も同じ #17120F に揃える
+
+   ■ 名前のきまり
+     ・契約の10色 = --bg --surface --border --text --muted
+                    --primary --on-primary --accent --danger --success
+     ・今までのアプリで使っていた名前(--card --line --ink --acc --ok …)は
+       同じ値の別名として残してあるので、既存コードにそのまま貼っても壊れません。
+
+   ■ この配色のコントラスト（自動計算）
+      本文の文字 / 背景                 16.42:1  AAA
+      うすい文字 / 背景                 8.62:1  AAA
+      本文の文字 / カード面               15.13:1  AAA
+      主役ボタンの文字 / 主役の色            8.03:1  AAA
+      主役の色 / 背景                  7.93:1  十分
+   ============================================================ */
+
+:root{
+  color-scheme: dark;                 /* 入力欄やスクロールバーを浮かせないため必須 */
+
+  /* ===== 契約の10色（direction.json の palette と1:1） ===== */
+  --bg:#17120F;
+  --surface:#221A15;
+  --border:#3A2C22;
+  --text:#FBEFE3;
+  --muted:#C2AD9A;
+  --primary:#FF8A3D;
+  --on-primary:#1A0F08;
+  --accent:#FFD166;
+  --danger:#FF5C5C;
+  --success:#7BD88F;
+
+  /* ===== 今までのアプリで使っていた名前（同じ値の別名。消さない） ===== */
+  --card:var(--surface); --panel:var(--surface); --surface-1:var(--surface);
+  --line:var(--border);
+  --ink:var(--text); --fg:var(--text); --tx:var(--text); --txt:var(--text);
+  --dim:var(--muted); --sub:var(--muted); --text-dim:var(--muted); --tx2:var(--muted); --ink-2:var(--muted);
+  --acc:var(--primary); --on-accent:var(--on-primary);
+  --ok:var(--success); --good:var(--success); --bad:var(--danger); --warn:var(--accent);
+  --on-danger:#0B0B0B; --on-success:#0B0B0B; --on-accent-solid:#0B0B0B;
+
+  /* ===== 「もう一段」（全プロジェクトが必ず作るやつ） ===== */
+  --bg-2:#201915;       --bg2:var(--bg-2);
+  --surface-2:#32261F;  --card2:var(--surface-2); --panel2:var(--surface-2);
+  --line-2:#513D2F;     --line2:var(--line-2);
+  --muted-2:#AD9177;    --dim2:var(--muted-2);   --tx3:var(--muted-2);
+
+  /* ===== 半透明（color-mix で作る。rgba のベタ書きより保守が楽） ===== */
+  --primary-soft: color-mix(in srgb, var(--primary) 16%, transparent);
+  --accent-soft:  color-mix(in srgb, var(--accent)  16%, transparent);
+  --danger-soft:  color-mix(in srgb, var(--danger)  14%, transparent);
+  --success-soft: color-mix(in srgb, var(--success) 14%, transparent);
+  --overlay:      color-mix(in srgb, var(--bg) 88%, transparent);  /* ヘッダ/タブバーの下地 */
+  --scrim:        color-mix(in srgb, var(--bg) 55%, transparent);  /* モーダルの暗幕 */
+  --ring:         color-mix(in srgb, var(--text) 10%, transparent);
+
+  /* ===== 形 ===== */
+  --r-sm:10px; --r:14px; --r-lg:18px; --r-pill:999px;
+  --radius:var(--r); --radius-sm:var(--r-sm); --radius-lg:var(--r-lg);
+
+  /* ===== 影 ===== */
+  --shadow:0 8px 24px rgba(0,0,0,.35);
+  --shadow-lg:0 12px 40px rgba(0,0,0,.22);
+  --shadow-accent:0 8px 24px color-mix(in srgb, var(--primary) 30%, transparent);
+
+  /* ===== 文字（システムフォントのフォールバックを必ず残す） ===== */
+  --font-heading:&quot;Zen Kaku Gothic New&quot;,-apple-system,BlinkMacSystemFont,&quot;Hiragino Sans&quot;,&quot;Noto Sans JP&quot;,system-ui,sans-serif;
+  --font-body:&quot;Noto Sans JP&quot;,-apple-system,BlinkMacSystemFont,&quot;Hiragino Sans&quot;,&quot;Noto Sans JP&quot;,system-ui,sans-serif;
+  --font-mono:&quot;JetBrains Mono&quot;,&quot;Noto Sans JP&quot;,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --fw-body:400; --fw-mid:600; --fw-bold:700; --fw-head:700;
+  --fs-xs:12px; --fs-sm:13px; --fs:15px; --fs-lg:17px; --fs-xl:22px; --fs-2xl:28px; --fs-3xl:36px;
+  --lh:1.65; --lh-tight:1.35;
+
+  /* ===== 余白（24/32 を必ず使う。今までここが無くて全部詰まっていた） ===== */
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px;
+
+  /* ===== レイアウト ===== */
+  --safe-t:env(safe-area-inset-top,0px);
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --maxw:560px; --tabbar-h:62px; --header-h:54px;
+}
+
+/* ---- 反対の明るさのテーマ（自動生成。auto / light / dark の3段） ---- */
+/*    OSの設定に自動で合わせる。ユーザーが手で選んだら data-theme が勝つ。 */
+@media (prefers-color-scheme: light){
+  :root:where(:not([data-theme=&quot;dark&quot;])){
+    color-scheme:light;
+    --bg:#F9F8F8;
+    --surface:#FEFEFD;
+    --border:#D0C7C0;
+    --text:#261D14;
+    --muted:#896C53;
+    --primary:#F56100;
+    --on-primary:#0B0B0B;
+    --accent:#BE8500;
+    --danger:#E70000;
+    --success:#27833B;
+    --bg-2:#F2F0F0; --surface-2:#F8F8F1; --line-2:#C1B5AC; --muted-2:#A7886D;
+    --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.07);
+  }
+}
+:root[data-theme=&quot;light&quot;]{
+  color-scheme:light;
+  --bg:#F9F8F8;
+  --surface:#FEFEFD;
+  --border:#D0C7C0;
+  --text:#261D14;
+  --muted:#896C53;
+  --primary:#F56100;
+  --on-primary:#0B0B0B;
+  --accent:#BE8500;
+  --danger:#E70000;
+  --success:#27833B;
+  --bg-2:#F2F0F0; --surface-2:#F8F8F1; --line-2:#C1B5AC; --muted-2:#A7886D;
+  --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.07);
+}
+:root[data-theme=&quot;dark&quot;]{ color-scheme:dark; }
+/* JS側:  t===&#x27;auto&#x27; なら removeAttribute(&#x27;data-theme&#x27;)、それ以外は setAttribute(&#x27;data-theme&#x27;, t) */
+
+/* ============================================================
+   ここから下は「そのまま使える部品」。要らないものは消してOK。
+   ============================================================ */
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:var(--font-body); font-size:var(--fs); font-weight:var(--fw-body);
+  line-height:var(--lh);
+  -webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;      /* 数字の桁を揃える */
+  -webkit-text-size-adjust:100%;
+  overscroll-behavior-y:none;
+}
+h1,h2,h3,h4{font-family:var(--font-heading);font-weight:var(--fw-head);line-height:var(--lh-tight);margin:0}
+h1{font-size:var(--fs-2xl)} h2{font-size:var(--fs-xl)} h3{font-size:var(--fs-lg)}
+p{margin:0}
+a{color:var(--primary)}
+small,.small{font-size:var(--fs-sm)}
+.muted{color:var(--muted)}
+.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+
+/* 画面のいれもの（スマホ1カラム＋下タブバー） */
+.app{max-width:var(--maxw);margin:0 auto;
+  padding:calc(var(--safe-t) + var(--sp-4)) var(--sp-4)
+          calc(var(--tabbar-h) + var(--sp-5) + var(--safe-b))}
+.section{margin-top:var(--sp-5)}            /* 区切りは24px以上。詰めない */
+.section + .section{margin-top:var(--sp-6)}
+.stack{display:grid;gap:var(--sp-3)}
+.row-between{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
+
+/* ボタン */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:1px solid transparent;border-radius:var(--r);
+  padding:11px 16px;min-height:44px;              /* 指で押せる最小サイズ */
+  font:inherit;font-weight:var(--fw-mid);cursor:pointer;
+  background:var(--surface-2);color:var(--text);
+  transition:transform .12s ease, background .12s ease;}
+.btn:active{transform:scale(.98)}
+.btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.btn[disabled],.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-primary{background:var(--primary);color:var(--on-primary);box-shadow:var(--shadow-accent)}
+.btn-ghost{background:transparent;color:var(--text);border-color:var(--border)}
+.btn-danger{background:var(--danger);color:var(--on-danger)}
+.btn-block{width:100%}
+.btn svg{width:18px;height:18px;flex:none}
+
+/* カード */
+.card{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:var(--sp-4);box-shadow:var(--shadow)}
+.card-title{display:block;font-family:var(--font-heading);font-weight:var(--fw-bold);font-size:var(--fs-lg)}
+.card-meta{display:block;font-size:var(--fs-xs);color:var(--muted)}
+
+/* 入力欄 */
+.field{display:grid;gap:6px}
+.field label{font-size:var(--fs-sm);color:var(--muted);font-weight:var(--fw-mid)}
+.input,input[type=text],input[type=number],input[type=date],input[type=time],textarea,select{
+  width:100%;background:var(--bg-2);color:var(--text);
+  border:1px solid var(--border);border-radius:var(--r);
+  padding:11px 12px;min-height:44px;font:inherit;font-size:var(--fs)}
+.input:focus,input:focus,textarea:focus,select:focus{
+  outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.input.is-error{border-color:var(--danger);background:var(--danger-soft)}
+.field-error{color:var(--danger);font-size:var(--fs-xs)}
+
+/* 下タブバー */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;
+  background:var(--overlay);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-top:1px solid var(--border);padding-bottom:var(--safe-b)}
+.tabbar button{flex:1;display:grid;justify-items:center;gap:3px;
+  padding:8px 0 10px;background:none;border:0;cursor:pointer;
+  color:var(--muted);font:inherit;font-size:var(--fs-xs);font-weight:var(--fw-mid)}
+.tabbar button[aria-current=&quot;page&quot;],.tabbar button.is-on{color:var(--primary)}
+.tabbar svg{width:22px;height:22px}
+
+/* リスト */
+.list{display:grid;gap:2px}
+.list-row{display:flex;align-items:center;gap:var(--sp-3);
+  padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+.list-row + .list-row{margin-top:6px}
+.list-row .ico{display:grid;place-items:center;width:34px;height:34px;flex:none;
+  border-radius:var(--r-sm);background:var(--primary-soft);color:var(--primary)}
+.list-row .ico svg{width:19px;height:19px}
+.list-row .body{flex:1;min-width:0}
+/* span で書いても縦に積まれるように display:block を明示しておく */
+.list-row .ttl,.list-row .sub{display:block}
+.list-row .ttl{font-weight:var(--fw-mid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list-row .sub{font-size:var(--fs-xs);color:var(--muted)}
+.list-row .val{font-family:var(--font-mono);font-weight:var(--fw-bold);color:var(--text);flex:none}
+
+/* 進捗 */
+.progress{height:10px;border-radius:var(--r-pill);background:var(--surface-2);overflow:hidden}
+.progress &gt; i{display:block;height:100%;border-radius:inherit;background:var(--primary)}
+.ring{transform:rotate(-90deg)}
+.ring .track{stroke:var(--surface-2)}
+.ring .bar{stroke:var(--primary);stroke-linecap:round}
+
+/* 統計タイル */
+.stat{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:var(--sp-4);display:grid;gap:4px}
+.stat .n{font-family:var(--font-mono);font-size:var(--fs-3xl);font-weight:var(--fw-bold);line-height:1}
+.stat .k{font-size:var(--fs-xs);color:var(--muted)}
+.stat .d{font-size:var(--fs-xs);font-weight:var(--fw-mid)}
+.stat .d.up{color:var(--success)} .stat .d.down{color:var(--danger)}
+
+/* チップ／バッジ */
+.chip{display:inline-flex;align-items:center;gap:6px;
+  padding:5px 11px;border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:var(--fw-mid);
+  background:var(--surface-2);color:var(--muted);border:1px solid var(--border)}
+.chip.on{background:var(--primary-soft);color:var(--primary);border-color:transparent}
+.badge{display:inline-block;padding:2px 8px;border-radius:var(--r-pill);
+  font-size:var(--fs-xs);font-weight:var(--fw-bold);background:var(--accent);color:var(--on-accent-solid)}
+
+/* トースト */
+.toast{position:fixed;left:50%;bottom:calc(var(--tabbar-h) + 18px + var(--safe-b));
+  transform:translateX(-50%);z-index:60;
+  display:flex;align-items:center;gap:8px;
+  padding:11px 16px;border-radius:var(--r-pill);
+  background:var(--surface-2);color:var(--text);
+  border:1px solid var(--border);box-shadow:var(--shadow-lg);font-size:var(--fs-sm)}
+
+/* モーダル */
+.scrim{position:fixed;inset:0;z-index:70;background:var(--scrim);
+  backdrop-filter:blur(3px);display:grid;place-items:center;padding:var(--sp-4)}
+.modal{width:100%;max-width:360px;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--r-lg);
+  padding:var(--sp-5);box-shadow:var(--shadow-lg);display:grid;gap:var(--sp-3)}
+
+/* 空状態 ― これを全画面に必ず1つ用意する */
+.empty{display:grid;justify-items:center;gap:var(--sp-3);
+  padding:var(--sp-6) var(--sp-4);text-align:center;color:var(--muted)}
+.empty .art{width:96px;height:96px;border-radius:var(--r-pill);
+  display:grid;place-items:center;
+  background:radial-gradient(circle at 30% 25%, var(--primary-soft), transparent 70%), var(--surface-2);
+  color:var(--primary)}
+.empty .art svg{width:40px;height:40px}
+.empty h3{color:var(--text)}
+.empty p{font-size:var(--fs-sm);max-width:26em}
+
+/* 画像を使わない背景（写真が無くても画面が寂しくならない） */
+.hero-gradient{
+  background:
+    radial-gradient(900px 420px at 82% -12%, color-mix(in srgb, var(--primary) 30%, transparent), transparent 62%),
+    radial-gradient(700px 380px at -6% 112%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 62%),
+    linear-gradient(180deg, var(--bg), var(--bg-2));
+}
+
+/* うごき（軽く。押した感だけは全部に付ける） */
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+.anim-fade{animation:fade .22s ease both}
+.anim-pop{animation:pop .18s ease both}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* ============================================================
+   ■ 書き方の早見表（このとおりに書かないと効きません）
+
+   タグの種類まで決まっているものがあります。たとえば .tabbar の中は
+   &lt;button&gt; です。&lt;a&gt; で書くと**まったく効きません**。ここを見て写してください。
+
+   画面ぜんたい
+     &lt;body class=&quot;app&quot;&gt;
+       &lt;main class=&quot;section stack&quot;&gt; … &lt;/main&gt;
+       &lt;nav class=&quot;tabbar&quot;&gt; … &lt;/nav&gt;
+     &lt;/body&gt;
+
+   ボタン        &lt;button class=&quot;btn btn-primary&quot;&gt;記録する&lt;/button&gt;
+                 &lt;button class=&quot;btn&quot;&gt;あとで&lt;/button&gt;          ← ふつう
+                 &lt;button class=&quot;btn btn-ghost&quot;&gt;キャンセル&lt;/button&gt;
+                 &lt;button class=&quot;btn btn-danger&quot;&gt;消す&lt;/button&gt;
+                 &lt;button class=&quot;btn btn-primary btn-block&quot;&gt;横いっぱい&lt;/button&gt;
+
+   カード        &lt;div class=&quot;card&quot;&gt;
+                   &lt;h3 class=&quot;card-title&quot;&gt;吾輩は猫である&lt;/h3&gt;
+                   &lt;p class=&quot;card-meta&quot;&gt;夏目漱石 ・ 42ページまで&lt;/p&gt;
+                   &lt;p&gt;本文…&lt;/p&gt;
+                 &lt;/div&gt;
+
+   入力欄        &lt;div class=&quot;field&quot;&gt;
+                   &lt;label for=&quot;p&quot;&gt;今日読んだページ&lt;/label&gt;
+                   &lt;input id=&quot;p&quot; class=&quot;input&quot; type=&quot;number&quot; inputmode=&quot;numeric&quot;&gt;
+                   &lt;p class=&quot;field-error&quot;&gt;1以上にしてください&lt;/p&gt;   ← エラーのときだけ
+                 &lt;/div&gt;
+                 ★エラー中は input に is-error を足す: class=&quot;input is-error&quot;
+
+   下タブバー    &lt;nav class=&quot;tabbar&quot;&gt;
+                   &lt;button aria-current=&quot;page&quot;&gt;&lt;svg …&gt;&lt;/svg&gt;本だな&lt;/button&gt;
+                   &lt;button&gt;&lt;svg …&gt;&lt;/svg&gt;記録&lt;/button&gt;
+                 &lt;/nav&gt;
+                 ★中身は &lt;button&gt;。選択中は aria-current=&quot;page&quot; を付ける。
+                 ★&lt;a&gt; や &lt;span&gt; では効きません（ここが一番まちがえやすい）。
+
+   リスト        &lt;ul class=&quot;list&quot;&gt;
+                   &lt;li class=&quot;list-row&quot;&gt;
+                     &lt;span class=&quot;ico&quot;&gt;&lt;svg …&gt;&lt;/svg&gt;&lt;/span&gt;
+                     &lt;div class=&quot;body&quot;&gt;
+                       &lt;span class=&quot;ttl&quot;&gt;朝の英単語&lt;/span&gt;
+                       &lt;span class=&quot;sub&quot;&gt;毎日 7:00&lt;/span&gt;
+                     &lt;/div&gt;
+                     &lt;span class=&quot;val&quot;&gt;21日&lt;/span&gt;
+                   &lt;/li&gt;
+                 &lt;/ul&gt;
+                 ★中の名前は ico / body（中に ttl と sub）/ val の3つ。
+
+   進捗バー      &lt;div class=&quot;progress&quot;&gt;&lt;i style=&quot;width:38%&quot;&gt;&lt;/i&gt;&lt;/div&gt;
+                 ★中の子は &lt;i&gt;。&lt;span&gt; では効きません。
+
+   統計タイル    &lt;div class=&quot;stat&quot;&gt;
+                   &lt;div class=&quot;n&quot;&gt;147&lt;/div&gt;
+                   &lt;div class=&quot;k&quot;&gt;今月のページ&lt;/div&gt;
+                   &lt;div class=&quot;d up&quot;&gt;+18 きのうより&lt;/div&gt;   ← 減ったときは class=&quot;d down&quot;
+                 &lt;/div&gt;
+                 ★数字は n / ラベルは k / 増減は d。n は自動で桁が揃います。
+
+   タグ          &lt;span class=&quot;chip&quot;&gt;小説&lt;/span&gt;
+                 &lt;span class=&quot;chip on&quot;&gt;選択中&lt;/span&gt;
+                 ★.stack の直下に置くと横に伸びます。&lt;div&gt; で包んでください。
+
+   からっぽ      &lt;div class=&quot;empty&quot;&gt;
+                   &lt;div class=&quot;art&quot;&gt;&lt;svg …&gt;&lt;/svg&gt;&lt;/div&gt;
+                   &lt;h3&gt;まだ記録がありません&lt;/h3&gt;
+                   &lt;p&gt;「記録する」を押すと、ここに読んだ本がたまっていきます。&lt;/p&gt;
+                   &lt;button class=&quot;btn btn-primary&quot;&gt;さいしょの1冊を追加&lt;/button&gt;
+                 &lt;/div&gt;
+
+   ならべ方      .app         → 画面全体を包む。左右の余白と最大幅、下タブ分の余白はここ
+                 .section     → かたまりどうしの上下の間あけ
+                 .stack       → 縦にすきま付きで並べる
+                 .row-between → 左と右に振り分ける（両端ぞろえ）
+
+   トースト      &lt;div class=&quot;toast&quot;&gt;記録を保存しました&lt;/div&gt;   （JSで出し入れ）
+   モーダル      &lt;div class=&quot;scrim&quot;&gt;&lt;div class=&quot;modal&quot;&gt; … &lt;/div&gt;&lt;/div&gt;
+
+   うごき        要素に .anim-fade（ふわっと出る）/ .anim-pop（ぽんと出る）を付けるだけ。
+                 prefers-reduced-motion は対応ずみなので、そのままで大丈夫です。
+   ============================================================ */
+
+</pre></details>
+</div>
+</section>
+<section class="dir" id="dir-B" data-dir="B">
+<div class="strip"><i style="background:#F3F1E8"></i><i style="background:#FFFFFF"></i><i style="background:#D8D4C3"></i><i style="background:#566158"></i><i style="background:#1F2A21"></i><i style="background:#2F7D4F"></i><i style="background:#E58A1F"></i><i style="background:#2F7D4F"></i><i style="background:#C0392B"></i></div>
+<div class="dir-head">
+<div class="idbox" style="background:#2F7D4F;color:#FFFFFF">B</div>
+<div style="flex:1;min-width:200px">
+<h2>朝霧の森</h2>
+<p class="mood">すがすがしい / 明るい / やわらかい</p>
+<div class="tags">
+<span class="tag">明るい画面</span>
+<span class="tag">ゆったり</span>
+<span class="tag">角丸 16px</span>
+<span class="tag">Zen Maru Gothic / Noto Sans JP</span>
+<span class="tag" style="">最低コントラスト 4.45:1</span>
+</div></div></div>
+<div class="why"><b>なぜこの案か</b>朝の霧がかかった森のコースに合わせ、白っぽく軽いパネルで爽やかさを出すため</div>
+<div class="block" style="margin-top:26px"><h3><span class="n">1</span>色（10色セット）</h3><p class="hint">クリックするとHEXがコピーされます。役割が決まっているので、この10色だけで画面ぜんぶ作れます。</p>
+<div class="pal"><button class="sw" type="button" data-copy="#F3F1E8" title="クリックでHEXをコピー"><span class="c" style="background:#F3F1E8"></span><span class="t"><span class="k">背景</span><span class="r">bg</span><span class="h">#F3F1E8</span></span></button><button class="sw" type="button" data-copy="#FFFFFF" title="クリックでHEXをコピー"><span class="c" style="background:#FFFFFF"></span><span class="t"><span class="k">面・カード</span><span class="r">surface</span><span class="h">#FFFFFF</span></span></button><button class="sw" type="button" data-copy="#D8D4C3" title="クリックでHEXをコピー"><span class="c" style="background:#D8D4C3"></span><span class="t"><span class="k">罫線</span><span class="r">border</span><span class="h">#D8D4C3</span></span></button><button class="sw" type="button" data-copy="#1F2A21" title="クリックでHEXをコピー"><span class="c" style="background:#1F2A21"></span><span class="t"><span class="k">本文の文字</span><span class="r">text</span><span class="h">#1F2A21</span></span></button><button class="sw" type="button" data-copy="#566158" title="クリックでHEXをコピー"><span class="c" style="background:#566158"></span><span class="t"><span class="k">うすい文字</span><span class="r">muted</span><span class="h">#566158</span></span></button><button class="sw" type="button" data-copy="#2F7D4F" title="クリックでHEXをコピー"><span class="c" style="background:#2F7D4F"></span><span class="t"><span class="k">主役の色</span><span class="r">primary</span><span class="h">#2F7D4F</span></span></button><button class="sw" type="button" data-copy="#FFFFFF" title="クリックでHEXをコピー"><span class="c" style="background:#FFFFFF"></span><span class="t"><span class="k">主役の上の文字</span><span class="r">onPrimary</span><span class="h">#FFFFFF</span></span></button><button class="sw" type="button" data-copy="#E58A1F" title="クリックでHEXをコピー"><span class="c" style="background:#E58A1F"></span><span class="t"><span class="k">差し色</span><span class="r">accent</span><span class="h">#E58A1F</span></span></button><button class="sw" type="button" data-copy="#C0392B" title="クリックでHEXをコピー"><span class="c" style="background:#C0392B"></span><span class="t"><span class="k">危険</span><span class="r">danger</span><span class="h">#C0392B</span></span></button><button class="sw" type="button" data-copy="#2F7D4F" title="クリックでHEXをコピー"><span class="c" style="background:#2F7D4F"></span><span class="t"><span class="k">成功</span><span class="r">success</span><span class="h">#2F7D4F</span></span></button></div>
+</div>
+<div class="block"><h3><span class="n">2</span>読みやすさの検査</h3><p class="hint">背景と文字の明るさの差を数字で見ます。4.5:1 以上あれば、たいていの人がふつうに読めます（WCAG AA）。3.0 未満は「文字として使ってはいけない」ライン。</p>
+<div class="tblwrap"><table><thead><tr><th>組み合わせ</th><th>コントラスト比</th><th>判定</th><th>目安</th><th>修正案</th></tr></thead><tbody><tr><td><span class="pairbox"><span class="chip2" style="background:#F3F1E8;color:#1F2A21">Aa</span><span>本文の文字 / 背景</span></span></td><td class="n">13.15:1</td><td><span class="pill ok">AAA</span></td><td style="color:var(--pmu);font-size:12px">4.5 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr><tr><td><span class="pairbox"><span class="chip2" style="background:#F3F1E8;color:#566158">Aa</span><span>うすい文字 / 背景</span></span></td><td class="n">5.72:1</td><td><span class="pill ok">AA</span></td><td style="color:var(--pmu);font-size:12px">4.5 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr><tr><td><span class="pairbox"><span class="chip2" style="background:#FFFFFF;color:#1F2A21">Aa</span><span>本文の文字 / カード面</span></span></td><td class="n">14.88:1</td><td><span class="pill ok">AAA</span></td><td style="color:var(--pmu);font-size:12px">4.5 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr><tr><td><span class="pairbox"><span class="chip2" style="background:#2F7D4F;color:#FFFFFF">Aa</span><span>主役ボタンの文字 / 主役の色</span></span></td><td class="n">5.04:1</td><td><span class="pill ok">AA</span></td><td style="color:var(--pmu);font-size:12px">4.5 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr><tr><td><span class="pairbox"><span class="chip2" style="background:#F3F1E8;color:#2F7D4F">Aa</span><span>主役の色 / 背景</span></span></td><td class="n">4.45:1</td><td><span class="pill ok">OK</span></td><td style="color:var(--pmu);font-size:12px">3.0 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr><tr><td><span class="pairbox"><span class="chip2" style="background:#F3F1E8;color:#E58A1F">Aa</span><span>差し色 / 背景</span></span></td><td class="n">2.32:1</td><td><span class="pill mid">✗</span></td><td style="color:var(--pmu);font-size:12px">3.0 以上ほしい</td><td><button class="fixbtn" type="button" data-copy="#C87717">#C87717 にすると 3.04:1</button></td></tr><tr><td><span class="pairbox"><span class="chip2" style="background:#FFFFFF;color:#C0392B">Aa</span><span>危険の色 / カード面</span></span></td><td class="n">5.44:1</td><td><span class="pill ok">AA</span></td><td style="color:var(--pmu);font-size:12px">4.5 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr><tr><td><span class="pairbox"><span class="chip2" style="background:#FFFFFF;color:#2F7D4F">Aa</span><span>成功の色 / カード面</span></span></td><td class="n">5.04:1</td><td><span class="pill ok">AA</span></td><td style="color:var(--pmu);font-size:12px">4.5 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr></tbody></table></div><div class="alarm" style="background:color-mix(in srgb,var(--pwarn) 9%,transparent);border-color:color-mix(in srgb,var(--pwarn) 32%,transparent)"><b style="color:var(--pwarn)">注意（必須ではない）:</b> 差し色 / 背景 は文字として使うには足りません。点や枠など「文字以外」に使う分には大丈夫です。</div>
+</div>
+<div class="block"><h3><span class="n">3</span>文字（実際に読み込んで表示）</h3><p class="hint">日本語と英数字の両方を出しています。12pxの注記が読めるか、大きい数字が詰まって見えないかを確認してください。</p>
+<div class="fontcard"><div class="fh"><span>見出し <b>Zen Maru Gothic</b>（丸ゴシック / 太さ 700）　本文 <b>Noto Sans JP</b>（ゴシック / 太さ 400）　等幅 <b>JetBrains Mono</b></span><span>実際に読み込んで表示しています</span></div><div class="fb"><div class="specimen"><div class="lab">みだし 28px</div><div style="font-family:&quot;Zen Maru Gothic&quot;,-apple-system,BlinkMacSystemFont,&quot;Hiragino Sans&quot;,&quot;Noto Sans JP&quot;,system-ui,sans-serif;font-weight:700;font-size:28px;line-height:1.35;color:var(--pin)">きょうの積み上げ 3時間20分</div><div style="font-family:&quot;Zen Maru Gothic&quot;,-apple-system,BlinkMacSystemFont,&quot;Hiragino Sans&quot;,&quot;Noto Sans JP&quot;,system-ui,sans-serif;font-weight:700;font-size:28px;line-height:1.35;color:var(--pin)">Today&rsquo;s Focus Streak</div></div><div class="specimen"><div class="lab">本文 15px</div><div style="font-family:&quot;Noto Sans JP&quot;,-apple-system,BlinkMacSystemFont,&quot;Hiragino Sans&quot;,&quot;Noto Sans JP&quot;,system-ui,sans-serif;font-weight:400;font-size:15px;line-height:1.75;color:var(--pin)">寝る前に見る画面なので、まぶしくない色にしています。タイマーを止めると、その日の記録が自動でグラフに反映されます。設定はあとから何度でも変えられます。<br>The quick brown fox jumps over the lazy dog. 0123456789</div></div><div class="specimen"><div class="lab">注記 12px（ここが読めるかが勝負）</div><div style="font-family:&quot;Noto Sans JP&quot;,-apple-system,BlinkMacSystemFont,&quot;Hiragino Sans&quot;,&quot;Noto Sans JP&quot;,system-ui,sans-serif;font-weight:400;font-size:12px;line-height:1.6;color:var(--pmu)">最終更新 2026/08/28 07:12 ・ 前回から +14分 ・ 目標まであと 40分</div></div><div class="specimen"><div class="lab">大きい数字（タイマー・記録）</div><div style="font-family:&quot;JetBrains Mono&quot;,&quot;Noto Sans JP&quot;,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;font-size:52px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--pin)">25:00</div><div style="font-family:&quot;JetBrains Mono&quot;,&quot;Noto Sans JP&quot;,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--pmu);margin-top:6px">1,284 / 3,000 pt</div></div></div></div>
+</div>
+<div class="block"><h3><span class="n">4</span>UI部品（実物）</h3><p class="hint">左が実際のスマホ画面のイメージ、右が部品ひとつずつです。</p>
+<div class="pvbox"><div class="ph">この案の色・フォント・角丸・影をそのまま当てた「実物」です</div><div class="split"><div class="pv phone"><div class="ph-top"><span class="ti">きょう</span><span class="gr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9"/></svg></span></div><div class="ph-body"><div class="stats2"><div class="stat"><span class="n">3<span style="font-size:16px">h</span>20</span><span class="k">きょうの勉強時間</span><span class="d up">+42分 きのうより</span></div><div class="stat"><span class="n">7</span><span class="k">連続日数</span><span class="d dn">-1 記録更新まで</span></div></div><div class="card"><div class="ringwrap"><svg class="ring" width="68" height="68" viewBox="0 0 68 68" aria-hidden="true" style="width:68px;height:68px;flex:none"><circle class="tr" cx="34" cy="34" r="30" fill="none" stroke-width="8"/><circle class="br" cx="34" cy="34" r="30" fill="none" stroke-width="8" stroke-dasharray="135.72 52.78"/></svg><div style="flex:1"><div class="t">週の目標</div><div class="m">14時間中 10時間6分</div><div class="prog" style="margin-top:10px"><i style="width:72%"></i></div></div></div></div><div><div class="lab" style="margin-bottom:7px">きょうやること</div><div class="lrow"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.5 5 8.4 4.3 4 4.5v13c4.4-.2 6.5.5 8 2 1.5-1.5 3.6-2.2 8-2v-13c-4.4-.2-6.5.5-8 2Z"/><path d="M12 6.5V21"/></svg></span><span class="bd"><span class="tt">英単語 60個</span><span class="ss" style="display:block">きのうの続きから</span></span><span class="vv">12分</span><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></div><div class="lrow"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="1"/></svg></span><span class="bd"><span class="tt">数学 青チャート</span><span class="ss" style="display:block">例題 42〜48</span></span><span class="vv">35分</span><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></div><div class="lrow"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.6h-4.6"/></svg></span><span class="bd"><span class="tt">復習カード</span><span class="ss" style="display:block">8枚たまってます</span></span><span class="vv">8枚</span><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></div></div><button class="btn btn-primary" style="width:100%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.2 19 12 8 18.8V5.2Z"/></svg> 勉強をはじめる</button></div><div class="tabbar"><span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.6V21h14V9.6"/><path d="M10 21v-6h4v6"/></svg>きょう</span><span class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M6.5 20v-7"/><path d="M12 20V5"/><path d="M17.5 20v-10"/></svg>記録</span><span class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.5 5 8.4 4.3 4 4.5v13c4.4-.2 6.5.5 8 2 1.5-1.5 3.6-2.2 8-2v-13c-4.4-.2-6.5.5-8 2Z"/><path d="M12 6.5V21"/></svg>カード</span><span class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9"/></svg>設定</span></div></div><div class="parts"><div class="part"><span class="cap">ボタン 4種</span><div class="pv" style="padding:14px;border:1px solid var(--border);border-radius:var(--r-lg)"><div class="btnrow"><button class="btn btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4 10-11"/></svg> 保存する</button><button class="btn btn-ghost">あとで</button><button class="btn btn-danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4h5v3M6.5 7 7.6 20h8.8L17.5 7"/></svg> 削除</button><button class="btn btn-off">送信ちゅう…</button></div></div></div><div class="part"><span class="cap">カード</span><div class="pv" style="padding:14px;border:1px solid var(--border);border-radius:var(--r-lg)"><div class="card"><div class="t">数学 II・B 三角関数</div><div class="m">きのう 21:40 ・ 32分 ・ 正答率 78%</div><div class="b">加法定理のところでつまずいています。あしたの朝もう一度やると定着しやすいです。</div><div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap"><span class="chip on">復習おすすめ</span><span class="chip">数学</span></div></div></div></div><div class="part"><span class="cap">入力欄（エラーあり）</span><div class="pv" style="padding:14px;border:1px solid var(--border);border-radius:var(--r-lg);display:grid;gap:12px"><div class="field"><label>目標の勉強時間</label><div class="inp focus">3時間30分</div></div><div class="field"><label>1日の上限</label><div class="inp bad">0分</div><span class="ferr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.2 21 19.5H3L12 4.2Z"/><path d="M12 10v4M12 16.6v.2"/></svg> 1分以上にしてください</span></div></div></div><div class="part"><span class="cap">下タブバー</span><div class="pv" style="border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden"><div style="height:56px;background:var(--bg)"></div><div class="tabbar"><span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.6V21h14V9.6"/><path d="M10 21v-6h4v6"/></svg>きょう</span><span class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M6.5 20v-7"/><path d="M12 20V5"/><path d="M17.5 20v-10"/></svg>記録</span><span class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.5 5 8.4 4.3 4 4.5v13c4.4-.2 6.5.5 8 2 1.5-1.5 3.6-2.2 8-2v-13c-4.4-.2-6.5.5-8 2Z"/><path d="M12 6.5V21"/></svg>カード</span><span class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9"/></svg>設定</span></div></div></div><div class="part"><span class="cap">リスト行</span><div class="pv" style="padding:14px;border:1px solid var(--border);border-radius:var(--r-lg)"><div class="lrow"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a6 6 0 0 0 6-6c0-4.2-6-10-6-10S6 11.8 6 16a6 6 0 0 0 6 6Z"/><path d="M12 22a2.4 2.4 0 0 0 2.4-2.4c0-1.7-2.4-4.4-2.4-4.4s-2.4 2.7-2.4 4.4A2.4 2.4 0 0 0 12 22Z"/></svg></span><span class="bd"><span class="tt">朝の英単語</span><span class="ss" style="display:block">毎日 7:00</span></span><span class="vv">21日</span></div><div class="lrow"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a8.6 8.6 0 1 0 10.8 10.8Z"/></svg></span><span class="bd"><span class="tt">寝る前の復習</span><span class="ss" style="display:block">毎日 22:30</span></span><span class="vv">4日</span></div></div></div><div class="part"><span class="cap">進捗バー と リング</span><div class="pv" style="padding:16px;border:1px solid var(--border);border-radius:var(--r-lg);display:grid;gap:14px"><div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><span class="mu">今週の目標</span><span class="num">72%</span></div><div class="prog"><i style="width:72%"></i></div></div><div class="ringwrap"><svg class="ring" width="60" height="60" viewBox="0 0 60 60" aria-hidden="true" style="width:60px;height:60px;flex:none"><circle class="tr" cx="30" cy="30" r="26.5" fill="none" stroke-width="7"/><circle class="br" cx="30" cy="30" r="26.5" fill="none" stroke-width="7" stroke-dasharray="74.93 91.58"/></svg><div><div style="font-weight:600;font-size:14px">集中モード</div><div class="mu" style="font-size:12px">のこり 13分45秒</div></div></div></div></div><div class="part"><span class="cap">トースト と モーダル</span><div class="pv" style="padding:14px;border:1px solid var(--border);border-radius:var(--r-lg);display:grid;gap:12px;justify-items:center"><span class="toast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4 10-11"/></svg> 記録を保存しました</span><div class="scrim" style="width:100%"><div class="modal"><div class="t">この記録を消しますか？</div><div class="b">消すと元にもどせません。</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-ghost">やめる</button><button class="btn btn-danger">消す</button></div></div></div></div></div><div class="part"><span class="cap">空状態（データが無いとき）</span><div class="pv" style="padding:14px;border:1px solid var(--border);border-radius:var(--r-lg)"><div class="empty"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-3.3-2.4-6-6-6 0 3.3 2.4 6 6 6Z"/><path d="M12 13c0-3.3 2.4-6 6-6 0 3.3-2.4 6-6 6Z"/></svg></span><span class="t">まだ記録がありません</span><span class="b">「勉強をはじめる」を押すと、ここに今日の積み上げが出ます。</span><button class="btn btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> さいしょの記録をつける</button></div></div></div><div class="part"><span class="cap">統計タイル</span><div class="pv" style="padding:14px;border:1px solid var(--border);border-radius:var(--r-lg)"><div class="stats2"><div class="stat"><span class="n">128</span><span class="k">おぼえた単語</span><span class="d up">+12 きのう</span></div><div class="stat"><span class="n">86<span style="font-size:16px">%</span></span><span class="k">正答率</span><span class="d dn">-3 きのう</span></div></div></div></div></div></div></div>
+</div>
+<div class="block"><h3><span class="n">5</span>写真</h3><p class="hint">「空っぽの画面」に置く絵として使えるかを見てください。ヒーロー画像より、空状態に置くほうが効きます。</p>
+<div class="noimg">この案に使える写真がまだありません。<code>fetch_images.py</code> で集めるか、下の「写真を使わない案」で進めてもじゅうぶん成立します。</div><div class="heroes"><div class="heroframe"><div class="hcap">写真を使わない案 — パレットだけでCSSグラデーションを作る（オフラインPWA向き・軽い）</div><div class="pv"><div class="herocss"><span class="t">今夜も、すこしだけ。</span><span class="s">つづけた日数 21日 ・ 平均 42分</span></div></div></div></div>
+</div>
+<div class="block"><h3><span class="n">6</span>アイコン</h3><p class="hint">絵文字とまぜないこと。1画面ではどちらかに統一します。</p>
+<div class="pv icons" style="background:transparent;color:var(--text)"><div class="iconcell"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><circle cx="12" cy="14" r="8"/><path d="M12 10.5V14"/></svg></span><span class="nm" title="timer">timer</span></div><div class="iconcell"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a6 6 0 0 0 6-6c0-4.2-6-10-6-10S6 11.8 6 16a6 6 0 0 0 6 6Z"/><path d="M12 22a2.4 2.4 0 0 0 2.4-2.4c0-1.7-2.4-4.4-2.4-4.4s-2.4 2.7-2.4 4.4A2.4 2.4 0 0 0 12 22Z"/></svg></span><span class="nm" title="flame">flame</span></div><div class="iconcell"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v4.6a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v1.6A3.4 3.4 0 0 0 8.4 11M16 6h3v1.6A3.4 3.4 0 0 1 15.6 11"/><path d="M12 13v4M9.5 21h5M10.5 17h3"/></svg></span><span class="nm" title="trophy">trophy</span></div></div><div class="pv icontint" style="margin-top:10px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r);display:flex;gap:14px;flex-wrap:wrap;align-items:center"><span class="i" style="color:#1F2A21"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><circle cx="12" cy="14" r="8"/><path d="M12 10.5V14"/></svg></span><span class="i" style="color:#566158"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><circle cx="12" cy="14" r="8"/><path d="M12 10.5V14"/></svg></span><span class="i" style="color:#2F7D4F"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><circle cx="12" cy="14" r="8"/><path d="M12 10.5V14"/></svg></span><span class="i" style="color:#E58A1F"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><circle cx="12" cy="14" r="8"/><path d="M12 10.5V14"/></svg></span><span class="i" style="color:#2F7D4F"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><circle cx="12" cy="14" r="8"/><path d="M12 10.5V14"/></svg></span><span class="i" style="color:#C0392B"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><circle cx="12" cy="14" r="8"/><path d="M12 10.5V14"/></svg></span><span class="cap mu" style="font-size:12px">↑ 同じアイコンにパレットの色を当てたところ</span></div><p class="hint" style="margin-top:10px">色は <code>currentColor</code> なので、CSSの <code>color:</code> だけで変わります。SVGを1個 400バイト前後なので、20個入れても10KBほど。単一HTMLにそのまま貼れます。（3個は内蔵の線アイコンで代用しています）</p>
+</div>
+<div class="adopt"><div class="arow">
+<button class="take" type="button" data-copy-tokens="tok-B" data-dir-id="B" style="background:#2F7D4F;color:#FFFFFF">この案にする（tokens.css をコピー）</button>
+</div>
+<div class="cmd">押すと CSS がクリップボードに入ります。ファイルとして書き出すなら、ターミナルでこれ:<br><code>python3 make_moodboard.py --spec design/direction.json --out design/design-brief.html --emit-tokens B</code></div>
+<details><summary>tokens.css の中身を見る（手でコピーしたいとき）</summary><pre id="tok-B">/* ============================================================
+   無限トレイル MTB ― デザイントークン  (案 B: 朝霧の森)
+   design-kit / make_moodboard.py が自動生成しました。
+
+   ■ 単一HTMLアプリへの貼り方
+     1) このファイルの中身を丸ごとコピーする
+     2) index.html の &lt;head&gt; の中に style 要素を作って、その中に貼り付ける
+        （外部ファイルにしなくてOK）
+     3) フォントを使うなら、その style 要素の *前* にこの1行を置く:
+        &lt;link rel=&quot;stylesheet&quot; href=&quot;https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100..800&amp;family=Noto+Sans+JP:wght@100..900&amp;family=Zen+Maru+Gothic:wght@700&amp;display=swap&quot;&gt;
+        オフラインPWAで外部URLを入れたくないときは、この link を入れなくてOK。
+        --font-body 等はシステムフォントに自動で落ちるので崩れません。
+     4) &lt;meta name=&quot;theme-color&quot; content=&quot;#F3F1E8&quot;&gt; と
+        manifest.json の theme_color も同じ #F3F1E8 に揃える
+
+   ■ 名前のきまり
+     ・契約の10色 = --bg --surface --border --text --muted
+                    --primary --on-primary --accent --danger --success
+     ・今までのアプリで使っていた名前(--card --line --ink --acc --ok …)は
+       同じ値の別名として残してあるので、既存コードにそのまま貼っても壊れません。
+
+   ■ この配色のコントラスト（自動計算）
+      本文の文字 / 背景                 13.15:1  AAA
+      うすい文字 / 背景                 5.72:1  AA
+      本文の文字 / カード面               14.88:1  AAA
+      主役ボタンの文字 / 主役の色            5.04:1  AA
+      主役の色 / 背景                  4.45:1  OK
+   ============================================================ */
+
+:root{
+  color-scheme: light;                 /* 入力欄やスクロールバーを浮かせないため必須 */
+
+  /* ===== 契約の10色（direction.json の palette と1:1） ===== */
+  --bg:#F3F1E8;
+  --surface:#FFFFFF;
+  --border:#D8D4C3;
+  --text:#1F2A21;
+  --muted:#566158;
+  --primary:#2F7D4F;
+  --on-primary:#FFFFFF;
+  --accent:#E58A1F;
+  --danger:#C0392B;
+  --success:#2F7D4F;
+
+  /* ===== 今までのアプリで使っていた名前（同じ値の別名。消さない） ===== */
+  --card:var(--surface); --panel:var(--surface); --surface-1:var(--surface);
+  --line:var(--border);
+  --ink:var(--text); --fg:var(--text); --tx:var(--text); --txt:var(--text);
+  --dim:var(--muted); --sub:var(--muted); --text-dim:var(--muted); --tx2:var(--muted); --ink-2:var(--muted);
+  --acc:var(--primary); --on-accent:var(--on-primary);
+  --ok:var(--success); --good:var(--success); --bad:var(--danger); --warn:var(--accent);
+  --on-danger:#FFFFFF; --on-success:#FFFFFF; --on-accent-solid:#0B0B0B;
+
+  /* ===== 「もう一段」（全プロジェクトが必ず作るやつ） ===== */
+  --bg-2:#EEEBDE;       --bg2:var(--bg-2);
+  --surface-2:#F6F6F6;  --card2:var(--surface-2); --panel2:var(--surface-2);
+  --line-2:#CAC4AD;     --line2:var(--line-2);
+  --muted-2:#707F73;    --dim2:var(--muted-2);   --tx3:var(--muted-2);
+
+  /* ===== 半透明（color-mix で作る。rgba のベタ書きより保守が楽） ===== */
+  --primary-soft: color-mix(in srgb, var(--primary) 16%, transparent);
+  --accent-soft:  color-mix(in srgb, var(--accent)  16%, transparent);
+  --danger-soft:  color-mix(in srgb, var(--danger)  14%, transparent);
+  --success-soft: color-mix(in srgb, var(--success) 14%, transparent);
+  --overlay:      color-mix(in srgb, var(--bg) 88%, transparent);  /* ヘッダ/タブバーの下地 */
+  --scrim:        color-mix(in srgb, var(--bg) 55%, transparent);  /* モーダルの暗幕 */
+  --ring:         color-mix(in srgb, var(--text) 10%, transparent);
+
+  /* ===== 形 ===== */
+  --r-sm:12px; --r:16px; --r-lg:20px; --r-pill:999px;
+  --radius:var(--r); --radius-sm:var(--r-sm); --radius-lg:var(--r-lg);
+
+  /* ===== 影 ===== */
+  --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.08);
+  --shadow-lg:0 12px 40px rgba(0,0,0,.22);
+  --shadow-accent:0 8px 24px color-mix(in srgb, var(--primary) 30%, transparent);
+
+  /* ===== 文字（システムフォントのフォールバックを必ず残す） ===== */
+  --font-heading:&quot;Zen Maru Gothic&quot;,-apple-system,BlinkMacSystemFont,&quot;Hiragino Sans&quot;,&quot;Noto Sans JP&quot;,system-ui,sans-serif;
+  --font-body:&quot;Noto Sans JP&quot;,-apple-system,BlinkMacSystemFont,&quot;Hiragino Sans&quot;,&quot;Noto Sans JP&quot;,system-ui,sans-serif;
+  --font-mono:&quot;JetBrains Mono&quot;,&quot;Noto Sans JP&quot;,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --fw-body:400; --fw-mid:600; --fw-bold:700; --fw-head:700;
+  --fs-xs:12px; --fs-sm:13px; --fs:15px; --fs-lg:17px; --fs-xl:22px; --fs-2xl:28px; --fs-3xl:36px;
+  --lh:1.65; --lh-tight:1.35;
+
+  /* ===== 余白（24/32 を必ず使う。今までここが無くて全部詰まっていた） ===== */
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px;
+
+  /* ===== レイアウト ===== */
+  --safe-t:env(safe-area-inset-top,0px);
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --maxw:560px; --tabbar-h:62px; --header-h:54px;
+}
+
+/* ---- 反対の明るさのテーマ（自動生成。auto / light / dark の3段） ---- */
+/*    OSの設定に自動で合わせる。ユーザーが手で選んだら data-theme が勝つ。 */
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme=&quot;light&quot;])){
+    color-scheme:dark;
+    --bg:#15130C;
+    --surface:#252216;
+    --border:#4D4832;
+    --text:#ECF1ED;
+    --muted:#A3AEA5;
+    --primary:#2F7D4F;
+    --on-primary:#FFFFFF;
+    --accent:#E58A1F;
+    --danger:#DA6559;
+    --success:#3A9B62;
+    --bg-2:#1F1C12; --surface-2:#353120; --line-2:#635C40; --muted-2:#859488;
+    --shadow:0 8px 24px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme=&quot;dark&quot;]{
+  color-scheme:dark;
+  --bg:#15130C;
+  --surface:#252216;
+  --border:#4D4832;
+  --text:#ECF1ED;
+  --muted:#A3AEA5;
+  --primary:#2F7D4F;
+  --on-primary:#FFFFFF;
+  --accent:#E58A1F;
+  --danger:#DA6559;
+  --success:#3A9B62;
+  --bg-2:#1F1C12; --surface-2:#353120; --line-2:#635C40; --muted-2:#859488;
+  --shadow:0 8px 24px rgba(0,0,0,.35);
+}
+:root[data-theme=&quot;light&quot;]{ color-scheme:light; }
+/* JS側:  t===&#x27;auto&#x27; なら removeAttribute(&#x27;data-theme&#x27;)、それ以外は setAttribute(&#x27;data-theme&#x27;, t) */
+
+/* ============================================================
+   ここから下は「そのまま使える部品」。要らないものは消してOK。
+   ============================================================ */
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:var(--font-body); font-size:var(--fs); font-weight:var(--fw-body);
+  line-height:var(--lh);
+  -webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;      /* 数字の桁を揃える */
+  -webkit-text-size-adjust:100%;
+  overscroll-behavior-y:none;
+}
+h1,h2,h3,h4{font-family:var(--font-heading);font-weight:var(--fw-head);line-height:var(--lh-tight);margin:0}
+h1{font-size:var(--fs-2xl)} h2{font-size:var(--fs-xl)} h3{font-size:var(--fs-lg)}
+p{margin:0}
+a{color:var(--primary)}
+small,.small{font-size:var(--fs-sm)}
+.muted{color:var(--muted)}
+.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+
+/* 画面のいれもの（スマホ1カラム＋下タブバー） */
+.app{max-width:var(--maxw);margin:0 auto;
+  padding:calc(var(--safe-t) + var(--sp-4)) var(--sp-4)
+          calc(var(--tabbar-h) + var(--sp-5) + var(--safe-b))}
+.section{margin-top:var(--sp-5)}            /* 区切りは24px以上。詰めない */
+.section + .section{margin-top:var(--sp-6)}
+.stack{display:grid;gap:var(--sp-3)}
+.row-between{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
+
+/* ボタン */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:1px solid transparent;border-radius:var(--r);
+  padding:11px 16px;min-height:44px;              /* 指で押せる最小サイズ */
+  font:inherit;font-weight:var(--fw-mid);cursor:pointer;
+  background:var(--surface-2);color:var(--text);
+  transition:transform .12s ease, background .12s ease;}
+.btn:active{transform:scale(.98)}
+.btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.btn[disabled],.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-primary{background:var(--primary);color:var(--on-primary);box-shadow:var(--shadow-accent)}
+.btn-ghost{background:transparent;color:var(--text);border-color:var(--border)}
+.btn-danger{background:var(--danger);color:var(--on-danger)}
+.btn-block{width:100%}
+.btn svg{width:18px;height:18px;flex:none}
+
+/* カード */
+.card{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:var(--sp-4);box-shadow:var(--shadow)}
+.card-title{display:block;font-family:var(--font-heading);font-weight:var(--fw-bold);font-size:var(--fs-lg)}
+.card-meta{display:block;font-size:var(--fs-xs);color:var(--muted)}
+
+/* 入力欄 */
+.field{display:grid;gap:6px}
+.field label{font-size:var(--fs-sm);color:var(--muted);font-weight:var(--fw-mid)}
+.input,input[type=text],input[type=number],input[type=date],input[type=time],textarea,select{
+  width:100%;background:var(--bg-2);color:var(--text);
+  border:1px solid var(--border);border-radius:var(--r);
+  padding:11px 12px;min-height:44px;font:inherit;font-size:var(--fs)}
+.input:focus,input:focus,textarea:focus,select:focus{
+  outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.input.is-error{border-color:var(--danger);background:var(--danger-soft)}
+.field-error{color:var(--danger);font-size:var(--fs-xs)}
+
+/* 下タブバー */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;
+  background:var(--overlay);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-top:1px solid var(--border);padding-bottom:var(--safe-b)}
+.tabbar button{flex:1;display:grid;justify-items:center;gap:3px;
+  padding:8px 0 10px;background:none;border:0;cursor:pointer;
+  color:var(--muted);font:inherit;font-size:var(--fs-xs);font-weight:var(--fw-mid)}
+.tabbar button[aria-current=&quot;page&quot;],.tabbar button.is-on{color:var(--primary)}
+.tabbar svg{width:22px;height:22px}
+
+/* リスト */
+.list{display:grid;gap:2px}
+.list-row{display:flex;align-items:center;gap:var(--sp-3);
+  padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+.list-row + .list-row{margin-top:6px}
+.list-row .ico{display:grid;place-items:center;width:34px;height:34px;flex:none;
+  border-radius:var(--r-sm);background:var(--primary-soft);color:var(--primary)}
+.list-row .ico svg{width:19px;height:19px}
+.list-row .body{flex:1;min-width:0}
+/* span で書いても縦に積まれるように display:block を明示しておく */
+.list-row .ttl,.list-row .sub{display:block}
+.list-row .ttl{font-weight:var(--fw-mid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list-row .sub{font-size:var(--fs-xs);color:var(--muted)}
+.list-row .val{font-family:var(--font-mono);font-weight:var(--fw-bold);color:var(--text);flex:none}
+
+/* 進捗 */
+.progress{height:10px;border-radius:var(--r-pill);background:var(--surface-2);overflow:hidden}
+.progress &gt; i{display:block;height:100%;border-radius:inherit;background:var(--primary)}
+.ring{transform:rotate(-90deg)}
+.ring .track{stroke:var(--surface-2)}
+.ring .bar{stroke:var(--primary);stroke-linecap:round}
+
+/* 統計タイル */
+.stat{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:var(--sp-4);display:grid;gap:4px}
+.stat .n{font-family:var(--font-mono);font-size:var(--fs-3xl);font-weight:var(--fw-bold);line-height:1}
+.stat .k{font-size:var(--fs-xs);color:var(--muted)}
+.stat .d{font-size:var(--fs-xs);font-weight:var(--fw-mid)}
+.stat .d.up{color:var(--success)} .stat .d.down{color:var(--danger)}
+
+/* チップ／バッジ */
+.chip{display:inline-flex;align-items:center;gap:6px;
+  padding:5px 11px;border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:var(--fw-mid);
+  background:var(--surface-2);color:var(--muted);border:1px solid var(--border)}
+.chip.on{background:var(--primary-soft);color:var(--primary);border-color:transparent}
+.badge{display:inline-block;padding:2px 8px;border-radius:var(--r-pill);
+  font-size:var(--fs-xs);font-weight:var(--fw-bold);background:var(--accent);color:var(--on-accent-solid)}
+
+/* トースト */
+.toast{position:fixed;left:50%;bottom:calc(var(--tabbar-h) + 18px + var(--safe-b));
+  transform:translateX(-50%);z-index:60;
+  display:flex;align-items:center;gap:8px;
+  padding:11px 16px;border-radius:var(--r-pill);
+  background:var(--surface-2);color:var(--text);
+  border:1px solid var(--border);box-shadow:var(--shadow-lg);font-size:var(--fs-sm)}
+
+/* モーダル */
+.scrim{position:fixed;inset:0;z-index:70;background:var(--scrim);
+  backdrop-filter:blur(3px);display:grid;place-items:center;padding:var(--sp-4)}
+.modal{width:100%;max-width:360px;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--r-lg);
+  padding:var(--sp-5);box-shadow:var(--shadow-lg);display:grid;gap:var(--sp-3)}
+
+/* 空状態 ― これを全画面に必ず1つ用意する */
+.empty{display:grid;justify-items:center;gap:var(--sp-3);
+  padding:var(--sp-6) var(--sp-4);text-align:center;color:var(--muted)}
+.empty .art{width:96px;height:96px;border-radius:var(--r-pill);
+  display:grid;place-items:center;
+  background:radial-gradient(circle at 30% 25%, var(--primary-soft), transparent 70%), var(--surface-2);
+  color:var(--primary)}
+.empty .art svg{width:40px;height:40px}
+.empty h3{color:var(--text)}
+.empty p{font-size:var(--fs-sm);max-width:26em}
+
+/* 画像を使わない背景（写真が無くても画面が寂しくならない） */
+.hero-gradient{
+  background:
+    radial-gradient(900px 420px at 82% -12%, color-mix(in srgb, var(--primary) 30%, transparent), transparent 62%),
+    radial-gradient(700px 380px at -6% 112%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 62%),
+    linear-gradient(180deg, var(--bg), var(--bg-2));
+}
+
+/* うごき（軽く。押した感だけは全部に付ける） */
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+.anim-fade{animation:fade .22s ease both}
+.anim-pop{animation:pop .18s ease both}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* ============================================================
+   ■ 書き方の早見表（このとおりに書かないと効きません）
+
+   タグの種類まで決まっているものがあります。たとえば .tabbar の中は
+   &lt;button&gt; です。&lt;a&gt; で書くと**まったく効きません**。ここを見て写してください。
+
+   画面ぜんたい
+     &lt;body class=&quot;app&quot;&gt;
+       &lt;main class=&quot;section stack&quot;&gt; … &lt;/main&gt;
+       &lt;nav class=&quot;tabbar&quot;&gt; … &lt;/nav&gt;
+     &lt;/body&gt;
+
+   ボタン        &lt;button class=&quot;btn btn-primary&quot;&gt;記録する&lt;/button&gt;
+                 &lt;button class=&quot;btn&quot;&gt;あとで&lt;/button&gt;          ← ふつう
+                 &lt;button class=&quot;btn btn-ghost&quot;&gt;キャンセル&lt;/button&gt;
+                 &lt;button class=&quot;btn btn-danger&quot;&gt;消す&lt;/button&gt;
+                 &lt;button class=&quot;btn btn-primary btn-block&quot;&gt;横いっぱい&lt;/button&gt;
+
+   カード        &lt;div class=&quot;card&quot;&gt;
+                   &lt;h3 class=&quot;card-title&quot;&gt;吾輩は猫である&lt;/h3&gt;
+                   &lt;p class=&quot;card-meta&quot;&gt;夏目漱石 ・ 42ページまで&lt;/p&gt;
+                   &lt;p&gt;本文…&lt;/p&gt;
+                 &lt;/div&gt;
+
+   入力欄        &lt;div class=&quot;field&quot;&gt;
+                   &lt;label for=&quot;p&quot;&gt;今日読んだページ&lt;/label&gt;
+                   &lt;input id=&quot;p&quot; class=&quot;input&quot; type=&quot;number&quot; inputmode=&quot;numeric&quot;&gt;
+                   &lt;p class=&quot;field-error&quot;&gt;1以上にしてください&lt;/p&gt;   ← エラーのときだけ
+                 &lt;/div&gt;
+                 ★エラー中は input に is-error を足す: class=&quot;input is-error&quot;
+
+   下タブバー    &lt;nav class=&quot;tabbar&quot;&gt;
+                   &lt;button aria-current=&quot;page&quot;&gt;&lt;svg …&gt;&lt;/svg&gt;本だな&lt;/button&gt;
+                   &lt;button&gt;&lt;svg …&gt;&lt;/svg&gt;記録&lt;/button&gt;
+                 &lt;/nav&gt;
+                 ★中身は &lt;button&gt;。選択中は aria-current=&quot;page&quot; を付ける。
+                 ★&lt;a&gt; や &lt;span&gt; では効きません（ここが一番まちがえやすい）。
+
+   リスト        &lt;ul class=&quot;list&quot;&gt;
+                   &lt;li class=&quot;list-row&quot;&gt;
+                     &lt;span class=&quot;ico&quot;&gt;&lt;svg …&gt;&lt;/svg&gt;&lt;/span&gt;
+                     &lt;div class=&quot;body&quot;&gt;
+                       &lt;span class=&quot;ttl&quot;&gt;朝の英単語&lt;/span&gt;
+                       &lt;span class=&quot;sub&quot;&gt;毎日 7:00&lt;/span&gt;
+                     &lt;/div&gt;
+                     &lt;span class=&quot;val&quot;&gt;21日&lt;/span&gt;
+                   &lt;/li&gt;
+                 &lt;/ul&gt;
+                 ★中の名前は ico / body（中に ttl と sub）/ val の3つ。
+
+   進捗バー      &lt;div class=&quot;progress&quot;&gt;&lt;i style=&quot;width:38%&quot;&gt;&lt;/i&gt;&lt;/div&gt;
+                 ★中の子は &lt;i&gt;。&lt;span&gt; では効きません。
+
+   統計タイル    &lt;div class=&quot;stat&quot;&gt;
+                   &lt;div class=&quot;n&quot;&gt;147&lt;/div&gt;
+                   &lt;div class=&quot;k&quot;&gt;今月のページ&lt;/div&gt;
+                   &lt;div class=&quot;d up&quot;&gt;+18 きのうより&lt;/div&gt;   ← 減ったときは class=&quot;d down&quot;
+                 &lt;/div&gt;
+                 ★数字は n / ラベルは k / 増減は d。n は自動で桁が揃います。
+
+   タグ          &lt;span class=&quot;chip&quot;&gt;小説&lt;/span&gt;
+                 &lt;span class=&quot;chip on&quot;&gt;選択中&lt;/span&gt;
+                 ★.stack の直下に置くと横に伸びます。&lt;div&gt; で包んでください。
+
+   からっぽ      &lt;div class=&quot;empty&quot;&gt;
+                   &lt;div class=&quot;art&quot;&gt;&lt;svg …&gt;&lt;/svg&gt;&lt;/div&gt;
+                   &lt;h3&gt;まだ記録がありません&lt;/h3&gt;
+                   &lt;p&gt;「記録する」を押すと、ここに読んだ本がたまっていきます。&lt;/p&gt;
+                   &lt;button class=&quot;btn btn-primary&quot;&gt;さいしょの1冊を追加&lt;/button&gt;
+                 &lt;/div&gt;
+
+   ならべ方      .app         → 画面全体を包む。左右の余白と最大幅、下タブ分の余白はここ
+                 .section     → かたまりどうしの上下の間あけ
+                 .stack       → 縦にすきま付きで並べる
+                 .row-between → 左と右に振り分ける（両端ぞろえ）
+
+   トースト      &lt;div class=&quot;toast&quot;&gt;記録を保存しました&lt;/div&gt;   （JSで出し入れ）
+   モーダル      &lt;div class=&quot;scrim&quot;&gt;&lt;div class=&quot;modal&quot;&gt; … &lt;/div&gt;&lt;/div&gt;
+
+   うごき        要素に .anim-fade（ふわっと出る）/ .anim-pop（ぽんと出る）を付けるだけ。
+                 prefers-reduced-motion は対応ずみなので、そのままで大丈夫です。
+   ============================================================ */
+
+</pre></details>
+</div>
+</section>
+<section class="dir" id="dir-C" data-dir="C">
+<div class="strip"><i style="background:#0D0D0D"></i><i style="background:#1A1A1A"></i><i style="background:#333333"></i><i style="background:#A8A8A8"></i><i style="background:#F5F5F5"></i><i style="background:#FFE600"></i><i style="background:#00D1FF"></i><i style="background:#34C759"></i><i style="background:#FF3B30"></i></div>
+<div class="dir-head">
+<div class="idbox" style="background:#FFE600;color:#111111">C</div>
+<div style="flex:1;min-width:200px">
+<h2>ガレ場ラリー</h2>
+<p class="mood">高コントラスト / 計器盤 / ぎっしり</p>
+<div class="tags">
+<span class="tag">暗い画面</span>
+<span class="tag">ぎっしり</span>
+<span class="tag">角丸 8px</span>
+<span class="tag">Noto Sans JP / Noto Sans JP</span>
+<span class="tag" style="">最低コントラスト 8.17:1</span>
+</div></div></div>
+<div class="why"><b>なぜこの案か</b>高速で流れる画面でも速度や体力が一瞬で読めるよう、黒地に蛍光色で数字を強調するため</div>
+<div class="block" style="margin-top:26px"><h3><span class="n">1</span>色（10色セット）</h3><p class="hint">クリックするとHEXがコピーされます。役割が決まっているので、この10色だけで画面ぜんぶ作れます。</p>
+<div class="pal"><button class="sw" type="button" data-copy="#0D0D0D" title="クリックでHEXをコピー"><span class="c" style="background:#0D0D0D"></span><span class="t"><span class="k">背景</span><span class="r">bg</span><span class="h">#0D0D0D</span></span></button><button class="sw" type="button" data-copy="#1A1A1A" title="クリックでHEXをコピー"><span class="c" style="background:#1A1A1A"></span><span class="t"><span class="k">面・カード</span><span class="r">surface</span><span class="h">#1A1A1A</span></span></button><button class="sw" type="button" data-copy="#333333" title="クリックでHEXをコピー"><span class="c" style="background:#333333"></span><span class="t"><span class="k">罫線</span><span class="r">border</span><span class="h">#333333</span></span></button><button class="sw" type="button" data-copy="#F5F5F5" title="クリックでHEXをコピー"><span class="c" style="background:#F5F5F5"></span><span class="t"><span class="k">本文の文字</span><span class="r">text</span><span class="h">#F5F5F5</span></span></button><button class="sw" type="button" data-copy="#A8A8A8" title="クリックでHEXをコピー"><span class="c" style="background:#A8A8A8"></span><span class="t"><span class="k">うすい文字</span><span class="r">muted</span><span class="h">#A8A8A8</span></span></button><button class="sw" type="button" data-copy="#FFE600" title="クリックでHEXをコピー"><span class="c" style="background:#FFE600"></span><span class="t"><span class="k">主役の色</span><span class="r">primary</span><span class="h">#FFE600</span></span></button><button class="sw" type="button" data-copy="#111111" title="クリックでHEXをコピー"><span class="c" style="background:#111111"></span><span class="t"><span class="k">主役の上の文字</span><span class="r">onPrimary</span><span class="h">#111111</span></span></button><button class="sw" type="button" data-copy="#00D1FF" title="クリックでHEXをコピー"><span class="c" style="background:#00D1FF"></span><span class="t"><span class="k">差し色</span><span class="r">accent</span><span class="h">#00D1FF</span></span></button><button class="sw" type="button" data-copy="#FF3B30" title="クリックでHEXをコピー"><span class="c" style="background:#FF3B30"></span><span class="t"><span class="k">危険</span><span class="r">danger</span><span class="h">#FF3B30</span></span></button><button class="sw" type="button" data-copy="#34C759" title="クリックでHEXをコピー"><span class="c" style="background:#34C759"></span><span class="t"><span class="k">成功</span><span class="r">success</span><span class="h">#34C759</span></span></button></div>
+</div>
+<div class="block"><h3><span class="n">2</span>読みやすさの検査</h3><p class="hint">背景と文字の明るさの差を数字で見ます。4.5:1 以上あれば、たいていの人がふつうに読めます（WCAG AA）。3.0 未満は「文字として使ってはいけない」ライン。</p>
+<div class="tblwrap"><table><thead><tr><th>組み合わせ</th><th>コントラスト比</th><th>判定</th><th>目安</th><th>修正案</th></tr></thead><tbody><tr><td><span class="pairbox"><span class="chip2" style="background:#0D0D0D;color:#F5F5F5">Aa</span><span>本文の文字 / 背景</span></span></td><td class="n">17.83:1</td><td><span class="pill ok">AAA</span></td><td style="color:var(--pmu);font-size:12px">4.5 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr><tr><td><span class="pairbox"><span class="chip2" style="background:#0D0D0D;color:#A8A8A8">Aa</span><span>うすい文字 / 背景</span></span></td><td class="n">8.17:1</td><td><span class="pill ok">AAA</span></td><td style="color:var(--pmu);font-size:12px">4.5 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr><tr><td><span class="pairbox"><span class="chip2" style="background:#1A1A1A;color:#F5F5F5">Aa</span><span>本文の文字 / カード面</span></span></td><td class="n">15.96:1</td><td><span class="pill ok">AAA</span></td><td style="color:var(--pmu);font-size:12px">4.5 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr><tr><td><span class="pairbox"><span class="chip2" style="background:#FFE600;color:#111111">Aa</span><span>主役ボタンの文字 / 主役の色</span></span></td><td class="n">14.90:1</td><td><span class="pill ok">AAA</span></td><td style="color:var(--pmu);font-size:12px">4.5 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr><tr><td><span class="pairbox"><span class="chip2" style="background:#0D0D0D;color:#FFE600">Aa</span><span>主役の色 / 背景</span></span></td><td class="n">15.34:1</td><td><span class="pill ok">十分</span></td><td style="color:var(--pmu);font-size:12px">3.0 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr><tr><td><span class="pairbox"><span class="chip2" style="background:#0D0D0D;color:#00D1FF">Aa</span><span>差し色 / 背景</span></span></td><td class="n">10.70:1</td><td><span class="pill ok">十分</span></td><td style="color:var(--pmu);font-size:12px">3.0 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr><tr><td><span class="pairbox"><span class="chip2" style="background:#1A1A1A;color:#FF3B30">Aa</span><span>危険の色 / カード面</span></span></td><td class="n">4.91:1</td><td><span class="pill ok">AA</span></td><td style="color:var(--pmu);font-size:12px">4.5 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr><tr><td><span class="pairbox"><span class="chip2" style="background:#1A1A1A;color:#34C759">Aa</span><span>成功の色 / カード面</span></span></td><td class="n">7.84:1</td><td><span class="pill ok">AAA</span></td><td style="color:var(--pmu);font-size:12px">4.5 以上ほしい</td><td><span style="color:var(--pmu)">—</span></td></tr></tbody></table></div><div class="goodnote"><b>ぜんぶ合格。</b> この配色なら、明るい屋外でも文字が読めます。</div>
+</div>
+<div class="block"><h3><span class="n">3</span>文字（実際に読み込んで表示）</h3><p class="hint">日本語と英数字の両方を出しています。12pxの注記が読めるか、大きい数字が詰まって見えないかを確認してください。</p>
+<div class="fontcard"><div class="fh"><span>見出し <b>Noto Sans JP</b>（ゴシック / 太さ 700）　本文 <b>Noto Sans JP</b>（ゴシック / 太さ 400）　等幅 <b>JetBrains Mono</b></span><span>実際に読み込んで表示しています</span></div><div class="fb"><div class="specimen"><div class="lab">みだし 28px</div><div style="font-family:&quot;Noto Sans JP&quot;,-apple-system,BlinkMacSystemFont,&quot;Hiragino Sans&quot;,&quot;Noto Sans JP&quot;,system-ui,sans-serif;font-weight:700;font-size:28px;line-height:1.35;color:var(--pin)">きょうの積み上げ 3時間20分</div><div style="font-family:&quot;Noto Sans JP&quot;,-apple-system,BlinkMacSystemFont,&quot;Hiragino Sans&quot;,&quot;Noto Sans JP&quot;,system-ui,sans-serif;font-weight:700;font-size:28px;line-height:1.35;color:var(--pin)">Today&rsquo;s Focus Streak</div></div><div class="specimen"><div class="lab">本文 15px</div><div style="font-family:&quot;Noto Sans JP&quot;,-apple-system,BlinkMacSystemFont,&quot;Hiragino Sans&quot;,&quot;Noto Sans JP&quot;,system-ui,sans-serif;font-weight:400;font-size:15px;line-height:1.75;color:var(--pin)">寝る前に見る画面なので、まぶしくない色にしています。タイマーを止めると、その日の記録が自動でグラフに反映されます。設定はあとから何度でも変えられます。<br>The quick brown fox jumps over the lazy dog. 0123456789</div></div><div class="specimen"><div class="lab">注記 12px（ここが読めるかが勝負）</div><div style="font-family:&quot;Noto Sans JP&quot;,-apple-system,BlinkMacSystemFont,&quot;Hiragino Sans&quot;,&quot;Noto Sans JP&quot;,system-ui,sans-serif;font-weight:400;font-size:12px;line-height:1.6;color:var(--pmu)">最終更新 2026/08/28 07:12 ・ 前回から +14分 ・ 目標まであと 40分</div></div><div class="specimen"><div class="lab">大きい数字（タイマー・記録）</div><div style="font-family:&quot;JetBrains Mono&quot;,&quot;Noto Sans JP&quot;,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;font-size:52px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--pin)">25:00</div><div style="font-family:&quot;JetBrains Mono&quot;,&quot;Noto Sans JP&quot;,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--pmu);margin-top:6px">1,284 / 3,000 pt</div></div></div></div>
+</div>
+<div class="block"><h3><span class="n">4</span>UI部品（実物）</h3><p class="hint">左が実際のスマホ画面のイメージ、右が部品ひとつずつです。</p>
+<div class="pvbox"><div class="ph">この案の色・フォント・角丸・影をそのまま当てた「実物」です</div><div class="split"><div class="pv phone"><div class="ph-top"><span class="ti">きょう</span><span class="gr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9"/></svg></span></div><div class="ph-body"><div class="stats2"><div class="stat"><span class="n">3<span style="font-size:16px">h</span>20</span><span class="k">きょうの勉強時間</span><span class="d up">+42分 きのうより</span></div><div class="stat"><span class="n">7</span><span class="k">連続日数</span><span class="d dn">-1 記録更新まで</span></div></div><div class="card"><div class="ringwrap"><svg class="ring" width="68" height="68" viewBox="0 0 68 68" aria-hidden="true" style="width:68px;height:68px;flex:none"><circle class="tr" cx="34" cy="34" r="30" fill="none" stroke-width="8"/><circle class="br" cx="34" cy="34" r="30" fill="none" stroke-width="8" stroke-dasharray="135.72 52.78"/></svg><div style="flex:1"><div class="t">週の目標</div><div class="m">14時間中 10時間6分</div><div class="prog" style="margin-top:10px"><i style="width:72%"></i></div></div></div></div><div><div class="lab" style="margin-bottom:7px">きょうやること</div><div class="lrow"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.5 5 8.4 4.3 4 4.5v13c4.4-.2 6.5.5 8 2 1.5-1.5 3.6-2.2 8-2v-13c-4.4-.2-6.5.5-8 2Z"/><path d="M12 6.5V21"/></svg></span><span class="bd"><span class="tt">英単語 60個</span><span class="ss" style="display:block">きのうの続きから</span></span><span class="vv">12分</span><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></div><div class="lrow"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="1"/></svg></span><span class="bd"><span class="tt">数学 青チャート</span><span class="ss" style="display:block">例題 42〜48</span></span><span class="vv">35分</span><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></div><div class="lrow"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.6h-4.6"/></svg></span><span class="bd"><span class="tt">復習カード</span><span class="ss" style="display:block">8枚たまってます</span></span><span class="vv">8枚</span><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></div></div><button class="btn btn-primary" style="width:100%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.2 19 12 8 18.8V5.2Z"/></svg> 勉強をはじめる</button></div><div class="tabbar"><span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.6V21h14V9.6"/><path d="M10 21v-6h4v6"/></svg>きょう</span><span class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M6.5 20v-7"/><path d="M12 20V5"/><path d="M17.5 20v-10"/></svg>記録</span><span class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.5 5 8.4 4.3 4 4.5v13c4.4-.2 6.5.5 8 2 1.5-1.5 3.6-2.2 8-2v-13c-4.4-.2-6.5.5-8 2Z"/><path d="M12 6.5V21"/></svg>カード</span><span class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9"/></svg>設定</span></div></div><div class="parts"><div class="part"><span class="cap">ボタン 4種</span><div class="pv" style="padding:14px;border:1px solid var(--border);border-radius:var(--r-lg)"><div class="btnrow"><button class="btn btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4 10-11"/></svg> 保存する</button><button class="btn btn-ghost">あとで</button><button class="btn btn-danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4h5v3M6.5 7 7.6 20h8.8L17.5 7"/></svg> 削除</button><button class="btn btn-off">送信ちゅう…</button></div></div></div><div class="part"><span class="cap">カード</span><div class="pv" style="padding:14px;border:1px solid var(--border);border-radius:var(--r-lg)"><div class="card"><div class="t">数学 II・B 三角関数</div><div class="m">きのう 21:40 ・ 32分 ・ 正答率 78%</div><div class="b">加法定理のところでつまずいています。あしたの朝もう一度やると定着しやすいです。</div><div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap"><span class="chip on">復習おすすめ</span><span class="chip">数学</span></div></div></div></div><div class="part"><span class="cap">入力欄（エラーあり）</span><div class="pv" style="padding:14px;border:1px solid var(--border);border-radius:var(--r-lg);display:grid;gap:12px"><div class="field"><label>目標の勉強時間</label><div class="inp focus">3時間30分</div></div><div class="field"><label>1日の上限</label><div class="inp bad">0分</div><span class="ferr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.2 21 19.5H3L12 4.2Z"/><path d="M12 10v4M12 16.6v.2"/></svg> 1分以上にしてください</span></div></div></div><div class="part"><span class="cap">下タブバー</span><div class="pv" style="border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden"><div style="height:56px;background:var(--bg)"></div><div class="tabbar"><span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.6V21h14V9.6"/><path d="M10 21v-6h4v6"/></svg>きょう</span><span class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M6.5 20v-7"/><path d="M12 20V5"/><path d="M17.5 20v-10"/></svg>記録</span><span class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.5 5 8.4 4.3 4 4.5v13c4.4-.2 6.5.5 8 2 1.5-1.5 3.6-2.2 8-2v-13c-4.4-.2-6.5.5-8 2Z"/><path d="M12 6.5V21"/></svg>カード</span><span class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9"/></svg>設定</span></div></div></div><div class="part"><span class="cap">リスト行</span><div class="pv" style="padding:14px;border:1px solid var(--border);border-radius:var(--r-lg)"><div class="lrow"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a6 6 0 0 0 6-6c0-4.2-6-10-6-10S6 11.8 6 16a6 6 0 0 0 6 6Z"/><path d="M12 22a2.4 2.4 0 0 0 2.4-2.4c0-1.7-2.4-4.4-2.4-4.4s-2.4 2.7-2.4 4.4A2.4 2.4 0 0 0 12 22Z"/></svg></span><span class="bd"><span class="tt">朝の英単語</span><span class="ss" style="display:block">毎日 7:00</span></span><span class="vv">21日</span></div><div class="lrow"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a8.6 8.6 0 1 0 10.8 10.8Z"/></svg></span><span class="bd"><span class="tt">寝る前の復習</span><span class="ss" style="display:block">毎日 22:30</span></span><span class="vv">4日</span></div></div></div><div class="part"><span class="cap">進捗バー と リング</span><div class="pv" style="padding:16px;border:1px solid var(--border);border-radius:var(--r-lg);display:grid;gap:14px"><div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><span class="mu">今週の目標</span><span class="num">72%</span></div><div class="prog"><i style="width:72%"></i></div></div><div class="ringwrap"><svg class="ring" width="60" height="60" viewBox="0 0 60 60" aria-hidden="true" style="width:60px;height:60px;flex:none"><circle class="tr" cx="30" cy="30" r="26.5" fill="none" stroke-width="7"/><circle class="br" cx="30" cy="30" r="26.5" fill="none" stroke-width="7" stroke-dasharray="74.93 91.58"/></svg><div><div style="font-weight:600;font-size:14px">集中モード</div><div class="mu" style="font-size:12px">のこり 13分45秒</div></div></div></div></div><div class="part"><span class="cap">トースト と モーダル</span><div class="pv" style="padding:14px;border:1px solid var(--border);border-radius:var(--r-lg);display:grid;gap:12px;justify-items:center"><span class="toast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4 10-11"/></svg> 記録を保存しました</span><div class="scrim" style="width:100%"><div class="modal"><div class="t">この記録を消しますか？</div><div class="b">消すと元にもどせません。</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-ghost">やめる</button><button class="btn btn-danger">消す</button></div></div></div></div></div><div class="part"><span class="cap">空状態（データが無いとき）</span><div class="pv" style="padding:14px;border:1px solid var(--border);border-radius:var(--r-lg)"><div class="empty"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-3.3-2.4-6-6-6 0 3.3 2.4 6 6 6Z"/><path d="M12 13c0-3.3 2.4-6 6-6 0 3.3-2.4 6-6 6Z"/></svg></span><span class="t">まだ記録がありません</span><span class="b">「勉強をはじめる」を押すと、ここに今日の積み上げが出ます。</span><button class="btn btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> さいしょの記録をつける</button></div></div></div><div class="part"><span class="cap">統計タイル</span><div class="pv" style="padding:14px;border:1px solid var(--border);border-radius:var(--r-lg)"><div class="stats2"><div class="stat"><span class="n">128</span><span class="k">おぼえた単語</span><span class="d up">+12 きのう</span></div><div class="stat"><span class="n">86<span style="font-size:16px">%</span></span><span class="k">正答率</span><span class="d dn">-3 きのう</span></div></div></div></div></div></div></div>
+</div>
+<div class="block"><h3><span class="n">5</span>写真</h3><p class="hint">「空っぽの画面」に置く絵として使えるかを見てください。ヒーロー画像より、空状態に置くほうが効きます。</p>
+<div class="noimg">この案に使える写真がまだありません。<code>fetch_images.py</code> で集めるか、下の「写真を使わない案」で進めてもじゅうぶん成立します。</div><div class="heroes"><div class="heroframe"><div class="hcap">写真を使わない案 — パレットだけでCSSグラデーションを作る（オフラインPWA向き・軽い）</div><div class="pv"><div class="herocss"><span class="t">今夜も、すこしだけ。</span><span class="s">つづけた日数 21日 ・ 平均 42分</span></div></div></div></div>
+</div>
+<div class="block"><h3><span class="n">6</span>アイコン</h3><p class="hint">絵文字とまぜないこと。1画面ではどちらかに統一します。</p>
+<div class="pv icons" style="background:transparent;color:var(--text)"><div class="iconcell"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><circle cx="12" cy="14" r="8"/><path d="M12 10.5V14"/></svg></span><span class="nm" title="timer">timer</span></div><div class="iconcell"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a6 6 0 0 0 6-6c0-4.2-6-10-6-10S6 11.8 6 16a6 6 0 0 0 6 6Z"/><path d="M12 22a2.4 2.4 0 0 0 2.4-2.4c0-1.7-2.4-4.4-2.4-4.4s-2.4 2.7-2.4 4.4A2.4 2.4 0 0 0 12 22Z"/></svg></span><span class="nm" title="flame">flame</span></div><div class="iconcell"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v4.6a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v1.6A3.4 3.4 0 0 0 8.4 11M16 6h3v1.6A3.4 3.4 0 0 1 15.6 11"/><path d="M12 13v4M9.5 21h5M10.5 17h3"/></svg></span><span class="nm" title="trophy">trophy</span></div></div><div class="pv icontint" style="margin-top:10px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r);display:flex;gap:14px;flex-wrap:wrap;align-items:center"><span class="i" style="color:#F5F5F5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><circle cx="12" cy="14" r="8"/><path d="M12 10.5V14"/></svg></span><span class="i" style="color:#A8A8A8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><circle cx="12" cy="14" r="8"/><path d="M12 10.5V14"/></svg></span><span class="i" style="color:#FFE600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><circle cx="12" cy="14" r="8"/><path d="M12 10.5V14"/></svg></span><span class="i" style="color:#00D1FF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><circle cx="12" cy="14" r="8"/><path d="M12 10.5V14"/></svg></span><span class="i" style="color:#34C759"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><circle cx="12" cy="14" r="8"/><path d="M12 10.5V14"/></svg></span><span class="i" style="color:#FF3B30"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><circle cx="12" cy="14" r="8"/><path d="M12 10.5V14"/></svg></span><span class="cap mu" style="font-size:12px">↑ 同じアイコンにパレットの色を当てたところ</span></div><p class="hint" style="margin-top:10px">色は <code>currentColor</code> なので、CSSの <code>color:</code> だけで変わります。SVGを1個 400バイト前後なので、20個入れても10KBほど。単一HTMLにそのまま貼れます。（3個は内蔵の線アイコンで代用しています）</p>
+</div>
+<div class="adopt"><div class="arow">
+<button class="take" type="button" data-copy-tokens="tok-C" data-dir-id="C" style="background:#FFE600;color:#111111">この案にする（tokens.css をコピー）</button>
+</div>
+<div class="cmd">押すと CSS がクリップボードに入ります。ファイルとして書き出すなら、ターミナルでこれ:<br><code>python3 make_moodboard.py --spec design/direction.json --out design/design-brief.html --emit-tokens C</code></div>
+<details><summary>tokens.css の中身を見る（手でコピーしたいとき）</summary><pre id="tok-C">/* ============================================================
+   無限トレイル MTB ― デザイントークン  (案 C: ガレ場ラリー)
+   design-kit / make_moodboard.py が自動生成しました。
+
+   ■ 単一HTMLアプリへの貼り方
+     1) このファイルの中身を丸ごとコピーする
+     2) index.html の &lt;head&gt; の中に style 要素を作って、その中に貼り付ける
+        （外部ファイルにしなくてOK）
+     3) フォントを使うなら、その style 要素の *前* にこの1行を置く:
+        &lt;link rel=&quot;stylesheet&quot; href=&quot;https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100..800&amp;family=Noto+Sans+JP:wght@100..900&amp;display=swap&quot;&gt;
+        オフラインPWAで外部URLを入れたくないときは、この link を入れなくてOK。
+        --font-body 等はシステムフォントに自動で落ちるので崩れません。
+     4) &lt;meta name=&quot;theme-color&quot; content=&quot;#0D0D0D&quot;&gt; と
+        manifest.json の theme_color も同じ #0D0D0D に揃える
+
+   ■ 名前のきまり
+     ・契約の10色 = --bg --surface --border --text --muted
+                    --primary --on-primary --accent --danger --success
+     ・今までのアプリで使っていた名前(--card --line --ink --acc --ok …)は
+       同じ値の別名として残してあるので、既存コードにそのまま貼っても壊れません。
+
+   ■ この配色のコントラスト（自動計算）
+      本文の文字 / 背景                 17.83:1  AAA
+      うすい文字 / 背景                 8.17:1  AAA
+      本文の文字 / カード面               15.96:1  AAA
+      主役ボタンの文字 / 主役の色            14.90:1  AAA
+      主役の色 / 背景                  15.34:1  十分
+   ============================================================ */
+
+:root{
+  color-scheme: dark;                 /* 入力欄やスクロールバーを浮かせないため必須 */
+
+  /* ===== 契約の10色（direction.json の palette と1:1） ===== */
+  --bg:#0D0D0D;
+  --surface:#1A1A1A;
+  --border:#333333;
+  --text:#F5F5F5;
+  --muted:#A8A8A8;
+  --primary:#FFE600;
+  --on-primary:#111111;
+  --accent:#00D1FF;
+  --danger:#FF3B30;
+  --success:#34C759;
+
+  /* ===== 今までのアプリで使っていた名前（同じ値の別名。消さない） ===== */
+  --card:var(--surface); --panel:var(--surface); --surface-1:var(--surface);
+  --line:var(--border);
+  --ink:var(--text); --fg:var(--text); --tx:var(--text); --txt:var(--text);
+  --dim:var(--muted); --sub:var(--muted); --text-dim:var(--muted); --tx2:var(--muted); --ink-2:var(--muted);
+  --acc:var(--primary); --on-accent:var(--on-primary);
+  --ok:var(--success); --good:var(--success); --bad:var(--danger); --warn:var(--accent);
+  --on-danger:#0B0B0B; --on-success:#0B0B0B; --on-accent-solid:#0B0B0B;
+
+  /* ===== 「もう一段」（全プロジェクトが必ず作るやつ） ===== */
+  --bg-2:#151515;       --bg2:var(--bg-2);
+  --surface-2:#272727;  --card2:var(--surface-2); --panel2:var(--surface-2);
+  --line-2:#454545;     --line2:var(--line-2);
+  --muted-2:#8C8C8C;    --dim2:var(--muted-2);   --tx3:var(--muted-2);
+
+  /* ===== 半透明（color-mix で作る。rgba のベタ書きより保守が楽） ===== */
+  --primary-soft: color-mix(in srgb, var(--primary) 16%, transparent);
+  --accent-soft:  color-mix(in srgb, var(--accent)  16%, transparent);
+  --danger-soft:  color-mix(in srgb, var(--danger)  14%, transparent);
+  --success-soft: color-mix(in srgb, var(--success) 14%, transparent);
+  --overlay:      color-mix(in srgb, var(--bg) 88%, transparent);  /* ヘッダ/タブバーの下地 */
+  --scrim:        color-mix(in srgb, var(--bg) 55%, transparent);  /* モーダルの暗幕 */
+  --ring:         color-mix(in srgb, var(--text) 10%, transparent);
+
+  /* ===== 形 ===== */
+  --r-sm:6px; --r:8px; --r-lg:10px; --r-pill:999px;
+  --radius:var(--r); --radius-sm:var(--r-sm); --radius-lg:var(--r-lg);
+
+  /* ===== 影 ===== */
+  --shadow:none;
+  --shadow-lg:0 12px 40px rgba(0,0,0,.22);
+  --shadow-accent:0 8px 24px color-mix(in srgb, var(--primary) 30%, transparent);
+
+  /* ===== 文字（システムフォントのフォールバックを必ず残す） ===== */
+  --font-heading:&quot;Noto Sans JP&quot;,-apple-system,BlinkMacSystemFont,&quot;Hiragino Sans&quot;,&quot;Noto Sans JP&quot;,system-ui,sans-serif;
+  --font-body:&quot;Noto Sans JP&quot;,-apple-system,BlinkMacSystemFont,&quot;Hiragino Sans&quot;,&quot;Noto Sans JP&quot;,system-ui,sans-serif;
+  --font-mono:&quot;JetBrains Mono&quot;,&quot;Noto Sans JP&quot;,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --fw-body:400; --fw-mid:600; --fw-bold:700; --fw-head:700;
+  --fs-xs:12px; --fs-sm:13px; --fs:15px; --fs-lg:17px; --fs-xl:22px; --fs-2xl:28px; --fs-3xl:36px;
+  --lh:1.65; --lh-tight:1.35;
+
+  /* ===== 余白（24/32 を必ず使う。今までここが無くて全部詰まっていた） ===== */
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px;
+
+  /* ===== レイアウト ===== */
+  --safe-t:env(safe-area-inset-top,0px);
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --maxw:560px; --tabbar-h:62px; --header-h:54px;
+}
+
+/* ---- 反対の明るさのテーマ（自動生成。auto / light / dark の3段） ---- */
+/*    OSの設定に自動で合わせる。ユーザーが手で選んだら data-theme が勝つ。 */
+@media (prefers-color-scheme: light){
+  :root:where(:not([data-theme=&quot;dark&quot;])){
+    color-scheme:light;
+    --bg:#F9F9F9;
+    --surface:#FEFEFE;
+    --border:#C8C8C8;
+    --text:#1D1D1D;
+    --muted:#6E6E6E;
+    --primary:#A19100;
+    --on-primary:#0B0B0B;
+    --accent:#009DC0;
+    --danger:#E60C00;
+    --success:#22833B;
+    --bg-2:#F1F1F1; --surface-2:#F5F5F5; --line-2:#B6B6B6; --muted-2:#8A8A8A;
+    --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.07);
+  }
+}
+:root[data-theme=&quot;light&quot;]{
+  color-scheme:light;
+  --bg:#F9F9F9;
+  --surface:#FEFEFE;
+  --border:#C8C8C8;
+  --text:#1D1D1D;
+  --muted:#6E6E6E;
+  --primary:#A19100;
+  --on-primary:#0B0B0B;
+  --accent:#009DC0;
+  --danger:#E60C00;
+  --success:#22833B;
+  --bg-2:#F1F1F1; --surface-2:#F5F5F5; --line-2:#B6B6B6; --muted-2:#8A8A8A;
+  --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.07);
+}
+:root[data-theme=&quot;dark&quot;]{ color-scheme:dark; }
+/* JS側:  t===&#x27;auto&#x27; なら removeAttribute(&#x27;data-theme&#x27;)、それ以外は setAttribute(&#x27;data-theme&#x27;, t) */
+
+/* ============================================================
+   ここから下は「そのまま使える部品」。要らないものは消してOK。
+   ============================================================ */
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:var(--font-body); font-size:var(--fs); font-weight:var(--fw-body);
+  line-height:var(--lh);
+  -webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;      /* 数字の桁を揃える */
+  -webkit-text-size-adjust:100%;
+  overscroll-behavior-y:none;
+}
+h1,h2,h3,h4{font-family:var(--font-heading);font-weight:var(--fw-head);line-height:var(--lh-tight);margin:0}
+h1{font-size:var(--fs-2xl)} h2{font-size:var(--fs-xl)} h3{font-size:var(--fs-lg)}
+p{margin:0}
+a{color:var(--primary)}
+small,.small{font-size:var(--fs-sm)}
+.muted{color:var(--muted)}
+.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+
+/* 画面のいれもの（スマホ1カラム＋下タブバー） */
+.app{max-width:var(--maxw);margin:0 auto;
+  padding:calc(var(--safe-t) + var(--sp-4)) var(--sp-4)
+          calc(var(--tabbar-h) + var(--sp-5) + var(--safe-b))}
+.section{margin-top:var(--sp-5)}            /* 区切りは24px以上。詰めない */
+.section + .section{margin-top:var(--sp-6)}
+.stack{display:grid;gap:var(--sp-3)}
+.row-between{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
+
+/* ボタン */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:1px solid transparent;border-radius:var(--r);
+  padding:11px 16px;min-height:44px;              /* 指で押せる最小サイズ */
+  font:inherit;font-weight:var(--fw-mid);cursor:pointer;
+  background:var(--surface-2);color:var(--text);
+  transition:transform .12s ease, background .12s ease;}
+.btn:active{transform:scale(.98)}
+.btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.btn[disabled],.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-primary{background:var(--primary);color:var(--on-primary);box-shadow:var(--shadow-accent)}
+.btn-ghost{background:transparent;color:var(--text);border-color:var(--border)}
+.btn-danger{background:var(--danger);color:var(--on-danger)}
+.btn-block{width:100%}
+.btn svg{width:18px;height:18px;flex:none}
+
+/* カード */
+.card{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:var(--sp-4);box-shadow:var(--shadow)}
+.card-title{display:block;font-family:var(--font-heading);font-weight:var(--fw-bold);font-size:var(--fs-lg)}
+.card-meta{display:block;font-size:var(--fs-xs);color:var(--muted)}
+
+/* 入力欄 */
+.field{display:grid;gap:6px}
+.field label{font-size:var(--fs-sm);color:var(--muted);font-weight:var(--fw-mid)}
+.input,input[type=text],input[type=number],input[type=date],input[type=time],textarea,select{
+  width:100%;background:var(--bg-2);color:var(--text);
+  border:1px solid var(--border);border-radius:var(--r);
+  padding:11px 12px;min-height:44px;font:inherit;font-size:var(--fs)}
+.input:focus,input:focus,textarea:focus,select:focus{
+  outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.input.is-error{border-color:var(--danger);background:var(--danger-soft)}
+.field-error{color:var(--danger);font-size:var(--fs-xs)}
+
+/* 下タブバー */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;
+  background:var(--overlay);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-top:1px solid var(--border);padding-bottom:var(--safe-b)}
+.tabbar button{flex:1;display:grid;justify-items:center;gap:3px;
+  padding:8px 0 10px;background:none;border:0;cursor:pointer;
+  color:var(--muted);font:inherit;font-size:var(--fs-xs);font-weight:var(--fw-mid)}
+.tabbar button[aria-current=&quot;page&quot;],.tabbar button.is-on{color:var(--primary)}
+.tabbar svg{width:22px;height:22px}
+
+/* リスト */
+.list{display:grid;gap:2px}
+.list-row{display:flex;align-items:center;gap:var(--sp-3);
+  padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+.list-row + .list-row{margin-top:6px}
+.list-row .ico{display:grid;place-items:center;width:34px;height:34px;flex:none;
+  border-radius:var(--r-sm);background:var(--primary-soft);color:var(--primary)}
+.list-row .ico svg{width:19px;height:19px}
+.list-row .body{flex:1;min-width:0}
+/* span で書いても縦に積まれるように display:block を明示しておく */
+.list-row .ttl,.list-row .sub{display:block}
+.list-row .ttl{font-weight:var(--fw-mid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list-row .sub{font-size:var(--fs-xs);color:var(--muted)}
+.list-row .val{font-family:var(--font-mono);font-weight:var(--fw-bold);color:var(--text);flex:none}
+
+/* 進捗 */
+.progress{height:10px;border-radius:var(--r-pill);background:var(--surface-2);overflow:hidden}
+.progress &gt; i{display:block;height:100%;border-radius:inherit;background:var(--primary)}
+.ring{transform:rotate(-90deg)}
+.ring .track{stroke:var(--surface-2)}
+.ring .bar{stroke:var(--primary);stroke-linecap:round}
+
+/* 統計タイル */
+.stat{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:var(--sp-4);display:grid;gap:4px}
+.stat .n{font-family:var(--font-mono);font-size:var(--fs-3xl);font-weight:var(--fw-bold);line-height:1}
+.stat .k{font-size:var(--fs-xs);color:var(--muted)}
+.stat .d{font-size:var(--fs-xs);font-weight:var(--fw-mid)}
+.stat .d.up{color:var(--success)} .stat .d.down{color:var(--danger)}
+
+/* チップ／バッジ */
+.chip{display:inline-flex;align-items:center;gap:6px;
+  padding:5px 11px;border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:var(--fw-mid);
+  background:var(--surface-2);color:var(--muted);border:1px solid var(--border)}
+.chip.on{background:var(--primary-soft);color:var(--primary);border-color:transparent}
+.badge{display:inline-block;padding:2px 8px;border-radius:var(--r-pill);
+  font-size:var(--fs-xs);font-weight:var(--fw-bold);background:var(--accent);color:var(--on-accent-solid)}
+
+/* トースト */
+.toast{position:fixed;left:50%;bottom:calc(var(--tabbar-h) + 18px + var(--safe-b));
+  transform:translateX(-50%);z-index:60;
+  display:flex;align-items:center;gap:8px;
+  padding:11px 16px;border-radius:var(--r-pill);
+  background:var(--surface-2);color:var(--text);
+  border:1px solid var(--border);box-shadow:var(--shadow-lg);font-size:var(--fs-sm)}
+
+/* モーダル */
+.scrim{position:fixed;inset:0;z-index:70;background:var(--scrim);
+  backdrop-filter:blur(3px);display:grid;place-items:center;padding:var(--sp-4)}
+.modal{width:100%;max-width:360px;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--r-lg);
+  padding:var(--sp-5);box-shadow:var(--shadow-lg);display:grid;gap:var(--sp-3)}
+
+/* 空状態 ― これを全画面に必ず1つ用意する */
+.empty{display:grid;justify-items:center;gap:var(--sp-3);
+  padding:var(--sp-6) var(--sp-4);text-align:center;color:var(--muted)}
+.empty .art{width:96px;height:96px;border-radius:var(--r-pill);
+  display:grid;place-items:center;
+  background:radial-gradient(circle at 30% 25%, var(--primary-soft), transparent 70%), var(--surface-2);
+  color:var(--primary)}
+.empty .art svg{width:40px;height:40px}
+.empty h3{color:var(--text)}
+.empty p{font-size:var(--fs-sm);max-width:26em}
+
+/* 画像を使わない背景（写真が無くても画面が寂しくならない） */
+.hero-gradient{
+  background:
+    radial-gradient(900px 420px at 82% -12%, color-mix(in srgb, var(--primary) 30%, transparent), transparent 62%),
+    radial-gradient(700px 380px at -6% 112%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 62%),
+    linear-gradient(180deg, var(--bg), var(--bg-2));
+}
+
+/* うごき（軽く。押した感だけは全部に付ける） */
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+.anim-fade{animation:fade .22s ease both}
+.anim-pop{animation:pop .18s ease both}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* ============================================================
+   ■ 書き方の早見表（このとおりに書かないと効きません）
+
+   タグの種類まで決まっているものがあります。たとえば .tabbar の中は
+   &lt;button&gt; です。&lt;a&gt; で書くと**まったく効きません**。ここを見て写してください。
+
+   画面ぜんたい
+     &lt;body class=&quot;app&quot;&gt;
+       &lt;main class=&quot;section stack&quot;&gt; … &lt;/main&gt;
+       &lt;nav class=&quot;tabbar&quot;&gt; … &lt;/nav&gt;
+     &lt;/body&gt;
+
+   ボタン        &lt;button class=&quot;btn btn-primary&quot;&gt;記録する&lt;/button&gt;
+                 &lt;button class=&quot;btn&quot;&gt;あとで&lt;/button&gt;          ← ふつう
+                 &lt;button class=&quot;btn btn-ghost&quot;&gt;キャンセル&lt;/button&gt;
+                 &lt;button class=&quot;btn btn-danger&quot;&gt;消す&lt;/button&gt;
+                 &lt;button class=&quot;btn btn-primary btn-block&quot;&gt;横いっぱい&lt;/button&gt;
+
+   カード        &lt;div class=&quot;card&quot;&gt;
+                   &lt;h3 class=&quot;card-title&quot;&gt;吾輩は猫である&lt;/h3&gt;
+                   &lt;p class=&quot;card-meta&quot;&gt;夏目漱石 ・ 42ページまで&lt;/p&gt;
+                   &lt;p&gt;本文…&lt;/p&gt;
+                 &lt;/div&gt;
+
+   入力欄        &lt;div class=&quot;field&quot;&gt;
+                   &lt;label for=&quot;p&quot;&gt;今日読んだページ&lt;/label&gt;
+                   &lt;input id=&quot;p&quot; class=&quot;input&quot; type=&quot;number&quot; inputmode=&quot;numeric&quot;&gt;
+                   &lt;p class=&quot;field-error&quot;&gt;1以上にしてください&lt;/p&gt;   ← エラーのときだけ
+                 &lt;/div&gt;
+                 ★エラー中は input に is-error を足す: class=&quot;input is-error&quot;
+
+   下タブバー    &lt;nav class=&quot;tabbar&quot;&gt;
+                   &lt;button aria-current=&quot;page&quot;&gt;&lt;svg …&gt;&lt;/svg&gt;本だな&lt;/button&gt;
+                   &lt;button&gt;&lt;svg …&gt;&lt;/svg&gt;記録&lt;/button&gt;
+                 &lt;/nav&gt;
+                 ★中身は &lt;button&gt;。選択中は aria-current=&quot;page&quot; を付ける。
+                 ★&lt;a&gt; や &lt;span&gt; では効きません（ここが一番まちがえやすい）。
+
+   リスト        &lt;ul class=&quot;list&quot;&gt;
+                   &lt;li class=&quot;list-row&quot;&gt;
+                     &lt;span class=&quot;ico&quot;&gt;&lt;svg …&gt;&lt;/svg&gt;&lt;/span&gt;
+                     &lt;div class=&quot;body&quot;&gt;
+                       &lt;span class=&quot;ttl&quot;&gt;朝の英単語&lt;/span&gt;
+                       &lt;span class=&quot;sub&quot;&gt;毎日 7:00&lt;/span&gt;
+                     &lt;/div&gt;
+                     &lt;span class=&quot;val&quot;&gt;21日&lt;/span&gt;
+                   &lt;/li&gt;
+                 &lt;/ul&gt;
+                 ★中の名前は ico / body（中に ttl と sub）/ val の3つ。
+
+   進捗バー      &lt;div class=&quot;progress&quot;&gt;&lt;i style=&quot;width:38%&quot;&gt;&lt;/i&gt;&lt;/div&gt;
+                 ★中の子は &lt;i&gt;。&lt;span&gt; では効きません。
+
+   統計タイル    &lt;div class=&quot;stat&quot;&gt;
+                   &lt;div class=&quot;n&quot;&gt;147&lt;/div&gt;
+                   &lt;div class=&quot;k&quot;&gt;今月のページ&lt;/div&gt;
+                   &lt;div class=&quot;d up&quot;&gt;+18 きのうより&lt;/div&gt;   ← 減ったときは class=&quot;d down&quot;
+                 &lt;/div&gt;
+                 ★数字は n / ラベルは k / 増減は d。n は自動で桁が揃います。
+
+   タグ          &lt;span class=&quot;chip&quot;&gt;小説&lt;/span&gt;
+                 &lt;span class=&quot;chip on&quot;&gt;選択中&lt;/span&gt;
+                 ★.stack の直下に置くと横に伸びます。&lt;div&gt; で包んでください。
+
+   からっぽ      &lt;div class=&quot;empty&quot;&gt;
+                   &lt;div class=&quot;art&quot;&gt;&lt;svg …&gt;&lt;/svg&gt;&lt;/div&gt;
+                   &lt;h3&gt;まだ記録がありません&lt;/h3&gt;
+                   &lt;p&gt;「記録する」を押すと、ここに読んだ本がたまっていきます。&lt;/p&gt;
+                   &lt;button class=&quot;btn btn-primary&quot;&gt;さいしょの1冊を追加&lt;/button&gt;
+                 &lt;/div&gt;
+
+   ならべ方      .app         → 画面全体を包む。左右の余白と最大幅、下タブ分の余白はここ
+                 .section     → かたまりどうしの上下の間あけ
+                 .stack       → 縦にすきま付きで並べる
+                 .row-between → 左と右に振り分ける（両端ぞろえ）
+
+   トースト      &lt;div class=&quot;toast&quot;&gt;記録を保存しました&lt;/div&gt;   （JSで出し入れ）
+   モーダル      &lt;div class=&quot;scrim&quot;&gt;&lt;div class=&quot;modal&quot;&gt; … &lt;/div&gt;&lt;/div&gt;
+
+   うごき        要素に .anim-fade（ふわっと出る）/ .anim-pop（ぽんと出る）を付けるだけ。
+                 prefers-reduced-motion は対応ずみなので、そのままで大丈夫です。
+   ============================================================ */
+
+</pre></details>
+</div>
+</section>
+<section class="compare" id="compare">
+<h2>3案をならべてくらべる</h2>
+<p class="hint">迷ったら「向いてる場面」の行だけ見てください。色の好みより、<b>いつ・どこで使うか</b>で選ぶほうが失敗しません。</p>
+<div class="tblwrap"><table><thead><tr><th>くらべる所</th><th>案 A</th><th>案 B</th><th>案 C</th></tr></thead><tbody><tr><td>案の名前</td><td><b>夕焼けトレイル</b></td><td><b>朝霧の森</b></td><td><b>ガレ場ラリー</b></td></tr><tr><td>ひとことで言うと</td><td>あたたかい / 疾走感 / 半透明パネル</td><td>すがすがしい / 明るい / やわらかい</td><td>高コントラスト / 計器盤 / ぎっしり</td></tr><tr><td>なぜこの案か</td><td>ゲーム画面は森と空が主役なので、HUDは暗く透ける夕焼け色にして景色の邪魔をしないため</td><td>朝の霧がかかった森のコースに合わせ、白っぽく軽いパネルで爽やかさを出すため</td><td>高速で流れる画面でも速度や体力が一瞬で読めるよう、黒地に蛍光色で数字を強調するため</td></tr><tr><td>明るさ</td><td>暗い画面（ダーク）</td><td>明るい画面（ライト）</td><td>暗い画面（ダーク）</td></tr><tr><td>情報のつめ具合</td><td>標準</td><td>ゆったり</td><td>ぎっしり</td></tr><tr><td>色の数（主役＋差し色系）</td><td>4色</td><td>3色</td><td>4色</td></tr><tr><td>段差のつけ方</td><td>うすい影＋罫線</td><td>影あり</td><td>罫線だけ（影なし）</td></tr><tr><td>角丸</td><td>10 / 14 / 18px</td><td>12 / 16 / 20px</td><td>6 / 8 / 10px</td></tr><tr><td>見出しフォント</td><td>Zen Kaku Gothic New 700</td><td>Zen Maru Gothic 700</td><td>Noto Sans JP 700</td></tr><tr><td>本文フォント</td><td>Noto Sans JP 400</td><td>Noto Sans JP 400</td><td>Noto Sans JP 400</td></tr><tr><td>いちばん弱いコントラスト</td><td><span class="pill ok">7.93:1</span></td><td><span class="pill ok">4.45:1</span></td><td><span class="pill ok">8.17:1</span></td></tr><tr><td>読みやすさの判定</td><td><span class="pill ok">問題なし</span></td><td><span class="pill ok">問題なし</span></td><td><span class="pill ok">問題なし</span></td></tr><tr><td>向いてる場面</td><td>夜・寝る前に見る画面 ／ ふつうの一覧＋詳細</td><td>昼間・明るい所で使う画面 ／ 1画面に1つのことだけ集中させたいとき ／ やさしい・習慣づけ系</td><td>夜・寝る前に見る画面 ／ ふつうの一覧＋詳細</td></tr></tbody></table></div>
+</section>
+<footer>
+このページは design-kit の <code>make_moodboard.py</code> が <code>design/direction.json</code> から自動生成しました。
+色をいじりたくなったら direction.json を書きかえて、もう一度同じコマンドを打つだけで作り直せます。<br>
+外に取りにいくのは Google Fonts だけです。ネットが無いときはフォントだけシステムのものに変わりますが、色や部品はそのまま見えます。
+</footer>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+  var root=document.documentElement, KEY='design-kit-brief-theme';
+  function setTheme(t){
+    if(t==='auto'){ root.removeAttribute('data-theme'); }
+    else { root.setAttribute('data-theme', t); }
+    try{ localStorage.setItem(KEY,t); }catch(e){}
+    var bs=document.querySelectorAll('.seg button[data-theme]');
+    for(var i=0;i<bs.length;i++){ bs[i].classList.toggle('on', bs[i].dataset.theme===t); }
+  }
+  var saved='auto';
+  try{ saved=localStorage.getItem(KEY)||'auto'; }catch(e){}
+  setTheme(saved);
+  document.addEventListener('click', function(ev){
+    var b=ev.target.closest('.seg button[data-theme]');
+    if(b){ setTheme(b.dataset.theme); }
+  });
+
+  var tEl=document.getElementById('toast'), tTimer=null;
+  function toast(msg){
+    tEl.textContent=msg; tEl.classList.add('on');
+    clearTimeout(tTimer); tTimer=setTimeout(function(){ tEl.classList.remove('on'); }, 1900);
+  }
+  function copy(text, msg){
+    function ok(){ toast(msg); }
+    function fallback(){
+      var ta=document.createElement('textarea');
+      ta.value=text; ta.setAttribute('readonly','');
+      ta.style.cssText='position:fixed;top:-1000px;left:0;opacity:0';
+      document.body.appendChild(ta); ta.select();
+      var done=false;
+      try{ done=document.execCommand('copy'); }catch(e){ done=false; }
+      document.body.removeChild(ta);
+      if(done){ ok(); } else { toast('コピーできませんでした。下の「中身を見る」から手で選んでコピーしてください'); }
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(ok, fallback);
+    } else { fallback(); }
+  }
+
+  document.addEventListener('click', function(ev){
+    var sw=ev.target.closest('[data-copy]');
+    if(sw){ copy(sw.dataset.copy, '「'+sw.dataset.copy+'」をコピーしました'); return; }
+    var tk=ev.target.closest('[data-copy-tokens]');
+    if(tk){
+      var pre=document.getElementById(tk.dataset.copyTokens);
+      if(pre){ copy(pre.textContent, '案'+tk.dataset.dirId+' の tokens.css をコピーしました。index.html の <style> に貼ってください'); }
+      return;
+    }
+  });
+})();
+</script>
+</body></html>

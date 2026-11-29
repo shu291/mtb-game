@@ -1,0 +1,372 @@
+/* ============================================================
+   無限トレイル MTB ― デザイントークン  (案 A: 夕焼けトレイル)
+   design-kit / make_moodboard.py が自動生成しました。
+
+   ■ 単一HTMLアプリへの貼り方
+     1) このファイルの中身を丸ごとコピーする
+     2) index.html の <head> の中に style 要素を作って、その中に貼り付ける
+        （外部ファイルにしなくてOK）
+     3) フォントを使うなら、その style 要素の *前* にこの1行を置く:
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100..800&family=Noto+Sans+JP:wght@100..900&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+        オフラインPWAで外部URLを入れたくないときは、この link を入れなくてOK。
+        --font-body 等はシステムフォントに自動で落ちるので崩れません。
+     4) <meta name="theme-color" content="#17120F"> と
+        manifest.json の theme_color も同じ #17120F に揃える
+
+   ■ 名前のきまり
+     ・契約の10色 = --bg --surface --border --text --muted
+                    --primary --on-primary --accent --danger --success
+     ・今までのアプリで使っていた名前(--card --line --ink --acc --ok …)は
+       同じ値の別名として残してあるので、既存コードにそのまま貼っても壊れません。
+
+   ■ この配色のコントラスト（自動計算）
+      本文の文字 / 背景                 16.42:1  AAA
+      うすい文字 / 背景                 8.62:1  AAA
+      本文の文字 / カード面               15.13:1  AAA
+      主役ボタンの文字 / 主役の色            8.03:1  AAA
+      主役の色 / 背景                  7.93:1  十分
+   ============================================================ */
+
+:root{
+  color-scheme: dark;                 /* 入力欄やスクロールバーを浮かせないため必須 */
+
+  /* ===== 契約の10色（direction.json の palette と1:1） ===== */
+  --bg:#17120F;
+  --surface:#221A15;
+  --border:#3A2C22;
+  --text:#FBEFE3;
+  --muted:#C2AD9A;
+  --primary:#FF8A3D;
+  --on-primary:#1A0F08;
+  --accent:#FFD166;
+  --danger:#FF5C5C;
+  --success:#7BD88F;
+
+  /* ===== 今までのアプリで使っていた名前（同じ値の別名。消さない） ===== */
+  --card:var(--surface); --panel:var(--surface); --surface-1:var(--surface);
+  --line:var(--border);
+  --ink:var(--text); --fg:var(--text); --tx:var(--text); --txt:var(--text);
+  --dim:var(--muted); --sub:var(--muted); --text-dim:var(--muted); --tx2:var(--muted); --ink-2:var(--muted);
+  --acc:var(--primary); --on-accent:var(--on-primary);
+  --ok:var(--success); --good:var(--success); --bad:var(--danger); --warn:var(--accent);
+  --on-danger:#0B0B0B; --on-success:#0B0B0B; --on-accent-solid:#0B0B0B;
+
+  /* ===== 「もう一段」（全プロジェクトが必ず作るやつ） ===== */
+  --bg-2:#201915;       --bg2:var(--bg-2);
+  --surface-2:#32261F;  --card2:var(--surface-2); --panel2:var(--surface-2);
+  --line-2:#513D2F;     --line2:var(--line-2);
+  --muted-2:#AD9177;    --dim2:var(--muted-2);   --tx3:var(--muted-2);
+
+  /* ===== 半透明（color-mix で作る。rgba のベタ書きより保守が楽） ===== */
+  --primary-soft: color-mix(in srgb, var(--primary) 16%, transparent);
+  --accent-soft:  color-mix(in srgb, var(--accent)  16%, transparent);
+  --danger-soft:  color-mix(in srgb, var(--danger)  14%, transparent);
+  --success-soft: color-mix(in srgb, var(--success) 14%, transparent);
+  --overlay:      color-mix(in srgb, var(--bg) 88%, transparent);  /* ヘッダ/タブバーの下地 */
+  --scrim:        color-mix(in srgb, var(--bg) 55%, transparent);  /* モーダルの暗幕 */
+  --ring:         color-mix(in srgb, var(--text) 10%, transparent);
+
+  /* ===== 形 ===== */
+  --r-sm:10px; --r:14px; --r-lg:18px; --r-pill:999px;
+  --radius:var(--r); --radius-sm:var(--r-sm); --radius-lg:var(--r-lg);
+
+  /* ===== 影 ===== */
+  --shadow:0 8px 24px rgba(0,0,0,.35);
+  --shadow-lg:0 12px 40px rgba(0,0,0,.22);
+  --shadow-accent:0 8px 24px color-mix(in srgb, var(--primary) 30%, transparent);
+
+  /* ===== 文字（システムフォントのフォールバックを必ず残す） ===== */
+  --font-heading:"Zen Kaku Gothic New",-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  --font-body:"Noto Sans JP",-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono","Noto Sans JP",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --fw-body:400; --fw-mid:600; --fw-bold:700; --fw-head:700;
+  --fs-xs:12px; --fs-sm:13px; --fs:15px; --fs-lg:17px; --fs-xl:22px; --fs-2xl:28px; --fs-3xl:36px;
+  --lh:1.65; --lh-tight:1.35;
+
+  /* ===== 余白（24/32 を必ず使う。今までここが無くて全部詰まっていた） ===== */
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px;
+
+  /* ===== レイアウト ===== */
+  --safe-t:env(safe-area-inset-top,0px);
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --maxw:560px; --tabbar-h:62px; --header-h:54px;
+}
+
+/* ---- 反対の明るさのテーマ（自動生成。auto / light / dark の3段） ---- */
+/*    OSの設定に自動で合わせる。ユーザーが手で選んだら data-theme が勝つ。 */
+@media (prefers-color-scheme: light){
+  :root:where(:not([data-theme="dark"])){
+    color-scheme:light;
+    --bg:#F9F8F8;
+    --surface:#FEFEFD;
+    --border:#D0C7C0;
+    --text:#261D14;
+    --muted:#896C53;
+    --primary:#F56100;
+    --on-primary:#0B0B0B;
+    --accent:#BE8500;
+    --danger:#E70000;
+    --success:#27833B;
+    --bg-2:#F2F0F0; --surface-2:#F8F8F1; --line-2:#C1B5AC; --muted-2:#A7886D;
+    --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.07);
+  }
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#F9F8F8;
+  --surface:#FEFEFD;
+  --border:#D0C7C0;
+  --text:#261D14;
+  --muted:#896C53;
+  --primary:#F56100;
+  --on-primary:#0B0B0B;
+  --accent:#BE8500;
+  --danger:#E70000;
+  --success:#27833B;
+  --bg-2:#F2F0F0; --surface-2:#F8F8F1; --line-2:#C1B5AC; --muted-2:#A7886D;
+  --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.07);
+}
+:root[data-theme="dark"]{ color-scheme:dark; }
+/* JS側:  t==='auto' なら removeAttribute('data-theme')、それ以外は setAttribute('data-theme', t) */
+
+/* ============================================================
+   ここから下は「そのまま使える部品」。要らないものは消してOK。
+   ============================================================ */
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:var(--font-body); font-size:var(--fs); font-weight:var(--fw-body);
+  line-height:var(--lh);
+  -webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;      /* 数字の桁を揃える */
+  -webkit-text-size-adjust:100%;
+  overscroll-behavior-y:none;
+}
+h1,h2,h3,h4{font-family:var(--font-heading);font-weight:var(--fw-head);line-height:var(--lh-tight);margin:0}
+h1{font-size:var(--fs-2xl)} h2{font-size:var(--fs-xl)} h3{font-size:var(--fs-lg)}
+p{margin:0}
+a{color:var(--primary)}
+small,.small{font-size:var(--fs-sm)}
+.muted{color:var(--muted)}
+.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+
+/* 画面のいれもの（スマホ1カラム＋下タブバー） */
+.app{max-width:var(--maxw);margin:0 auto;
+  padding:calc(var(--safe-t) + var(--sp-4)) var(--sp-4)
+          calc(var(--tabbar-h) + var(--sp-5) + var(--safe-b))}
+.section{margin-top:var(--sp-5)}            /* 区切りは24px以上。詰めない */
+.section + .section{margin-top:var(--sp-6)}
+.stack{display:grid;gap:var(--sp-3)}
+.row-between{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
+
+/* ボタン */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:1px solid transparent;border-radius:var(--r);
+  padding:11px 16px;min-height:44px;              /* 指で押せる最小サイズ */
+  font:inherit;font-weight:var(--fw-mid);cursor:pointer;
+  background:var(--surface-2);color:var(--text);
+  transition:transform .12s ease, background .12s ease;}
+.btn:active{transform:scale(.98)}
+.btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.btn[disabled],.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-primary{background:var(--primary);color:var(--on-primary);box-shadow:var(--shadow-accent)}
+.btn-ghost{background:transparent;color:var(--text);border-color:var(--border)}
+.btn-danger{background:var(--danger);color:var(--on-danger)}
+.btn-block{width:100%}
+.btn svg{width:18px;height:18px;flex:none}
+
+/* カード */
+.card{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:var(--sp-4);box-shadow:var(--shadow)}
+.card-title{display:block;font-family:var(--font-heading);font-weight:var(--fw-bold);font-size:var(--fs-lg)}
+.card-meta{display:block;font-size:var(--fs-xs);color:var(--muted)}
+
+/* 入力欄 */
+.field{display:grid;gap:6px}
+.field label{font-size:var(--fs-sm);color:var(--muted);font-weight:var(--fw-mid)}
+.input,input[type=text],input[type=number],input[type=date],input[type=time],textarea,select{
+  width:100%;background:var(--bg-2);color:var(--text);
+  border:1px solid var(--border);border-radius:var(--r);
+  padding:11px 12px;min-height:44px;font:inherit;font-size:var(--fs)}
+.input:focus,input:focus,textarea:focus,select:focus{
+  outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.input.is-error{border-color:var(--danger);background:var(--danger-soft)}
+.field-error{color:var(--danger);font-size:var(--fs-xs)}
+
+/* 下タブバー */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;
+  background:var(--overlay);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-top:1px solid var(--border);padding-bottom:var(--safe-b)}
+.tabbar button{flex:1;display:grid;justify-items:center;gap:3px;
+  padding:8px 0 10px;background:none;border:0;cursor:pointer;
+  color:var(--muted);font:inherit;font-size:var(--fs-xs);font-weight:var(--fw-mid)}
+.tabbar button[aria-current="page"],.tabbar button.is-on{color:var(--primary)}
+.tabbar svg{width:22px;height:22px}
+
+/* リスト */
+.list{display:grid;gap:2px}
+.list-row{display:flex;align-items:center;gap:var(--sp-3);
+  padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+.list-row + .list-row{margin-top:6px}
+.list-row .ico{display:grid;place-items:center;width:34px;height:34px;flex:none;
+  border-radius:var(--r-sm);background:var(--primary-soft);color:var(--primary)}
+.list-row .ico svg{width:19px;height:19px}
+.list-row .body{flex:1;min-width:0}
+/* span で書いても縦に積まれるように display:block を明示しておく */
+.list-row .ttl,.list-row .sub{display:block}
+.list-row .ttl{font-weight:var(--fw-mid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list-row .sub{font-size:var(--fs-xs);color:var(--muted)}
+.list-row .val{font-family:var(--font-mono);font-weight:var(--fw-bold);color:var(--text);flex:none}
+
+/* 進捗 */
+.progress{height:10px;border-radius:var(--r-pill);background:var(--surface-2);overflow:hidden}
+.progress > i{display:block;height:100%;border-radius:inherit;background:var(--primary)}
+.ring{transform:rotate(-90deg)}
+.ring .track{stroke:var(--surface-2)}
+.ring .bar{stroke:var(--primary);stroke-linecap:round}
+
+/* 統計タイル */
+.stat{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:var(--sp-4);display:grid;gap:4px}
+.stat .n{font-family:var(--font-mono);font-size:var(--fs-3xl);font-weight:var(--fw-bold);line-height:1}
+.stat .k{font-size:var(--fs-xs);color:var(--muted)}
+.stat .d{font-size:var(--fs-xs);font-weight:var(--fw-mid)}
+.stat .d.up{color:var(--success)} .stat .d.down{color:var(--danger)}
+
+/* チップ／バッジ */
+.chip{display:inline-flex;align-items:center;gap:6px;
+  padding:5px 11px;border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:var(--fw-mid);
+  background:var(--surface-2);color:var(--muted);border:1px solid var(--border)}
+.chip.on{background:var(--primary-soft);color:var(--primary);border-color:transparent}
+.badge{display:inline-block;padding:2px 8px;border-radius:var(--r-pill);
+  font-size:var(--fs-xs);font-weight:var(--fw-bold);background:var(--accent);color:var(--on-accent-solid)}
+
+/* トースト */
+.toast{position:fixed;left:50%;bottom:calc(var(--tabbar-h) + 18px + var(--safe-b));
+  transform:translateX(-50%);z-index:60;
+  display:flex;align-items:center;gap:8px;
+  padding:11px 16px;border-radius:var(--r-pill);
+  background:var(--surface-2);color:var(--text);
+  border:1px solid var(--border);box-shadow:var(--shadow-lg);font-size:var(--fs-sm)}
+
+/* モーダル */
+.scrim{position:fixed;inset:0;z-index:70;background:var(--scrim);
+  backdrop-filter:blur(3px);display:grid;place-items:center;padding:var(--sp-4)}
+.modal{width:100%;max-width:360px;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--r-lg);
+  padding:var(--sp-5);box-shadow:var(--shadow-lg);display:grid;gap:var(--sp-3)}
+
+/* 空状態 ― これを全画面に必ず1つ用意する */
+.empty{display:grid;justify-items:center;gap:var(--sp-3);
+  padding:var(--sp-6) var(--sp-4);text-align:center;color:var(--muted)}
+.empty .art{width:96px;height:96px;border-radius:var(--r-pill);
+  display:grid;place-items:center;
+  background:radial-gradient(circle at 30% 25%, var(--primary-soft), transparent 70%), var(--surface-2);
+  color:var(--primary)}
+.empty .art svg{width:40px;height:40px}
+.empty h3{color:var(--text)}
+.empty p{font-size:var(--fs-sm);max-width:26em}
+
+/* 画像を使わない背景（写真が無くても画面が寂しくならない） */
+.hero-gradient{
+  background:
+    radial-gradient(900px 420px at 82% -12%, color-mix(in srgb, var(--primary) 30%, transparent), transparent 62%),
+    radial-gradient(700px 380px at -6% 112%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 62%),
+    linear-gradient(180deg, var(--bg), var(--bg-2));
+}
+
+/* うごき（軽く。押した感だけは全部に付ける） */
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+.anim-fade{animation:fade .22s ease both}
+.anim-pop{animation:pop .18s ease both}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* ============================================================
+   ■ 書き方の早見表（このとおりに書かないと効きません）
+
+   タグの種類まで決まっているものがあります。たとえば .tabbar の中は
+   <button> です。<a> で書くと**まったく効きません**。ここを見て写してください。
+
+   画面ぜんたい
+     <body class="app">
+       <main class="section stack"> … </main>
+       <nav class="tabbar"> … </nav>
+     </body>
+
+   ボタン        <button class="btn btn-primary">記録する</button>
+                 <button class="btn">あとで</button>          ← ふつう
+                 <button class="btn btn-ghost">キャンセル</button>
+                 <button class="btn btn-danger">消す</button>
+                 <button class="btn btn-primary btn-block">横いっぱい</button>
+
+   カード        <div class="card">
+                   <h3 class="card-title">吾輩は猫である</h3>
+                   <p class="card-meta">夏目漱石 ・ 42ページまで</p>
+                   <p>本文…</p>
+                 </div>
+
+   入力欄        <div class="field">
+                   <label for="p">今日読んだページ</label>
+                   <input id="p" class="input" type="number" inputmode="numeric">
+                   <p class="field-error">1以上にしてください</p>   ← エラーのときだけ
+                 </div>
+                 ★エラー中は input に is-error を足す: class="input is-error"
+
+   下タブバー    <nav class="tabbar">
+                   <button aria-current="page"><svg …></svg>本だな</button>
+                   <button><svg …></svg>記録</button>
+                 </nav>
+                 ★中身は <button>。選択中は aria-current="page" を付ける。
+                 ★<a> や <span> では効きません（ここが一番まちがえやすい）。
+
+   リスト        <ul class="list">
+                   <li class="list-row">
+                     <span class="ico"><svg …></svg></span>
+                     <div class="body">
+                       <span class="ttl">朝の英単語</span>
+                       <span class="sub">毎日 7:00</span>
+                     </div>
+                     <span class="val">21日</span>
+                   </li>
+                 </ul>
+                 ★中の名前は ico / body（中に ttl と sub）/ val の3つ。
+
+   進捗バー      <div class="progress"><i style="width:38%"></i></div>
+                 ★中の子は <i>。<span> では効きません。
+
+   統計タイル    <div class="stat">
+                   <div class="n">147</div>
+                   <div class="k">今月のページ</div>
+                   <div class="d up">+18 きのうより</div>   ← 減ったときは class="d down"
+                 </div>
+                 ★数字は n / ラベルは k / 増減は d。n は自動で桁が揃います。
+
+   タグ          <span class="chip">小説</span>
+                 <span class="chip on">選択中</span>
+                 ★.stack の直下に置くと横に伸びます。<div> で包んでください。
+
+   からっぽ      <div class="empty">
+                   <div class="art"><svg …></svg></div>
+                   <h3>まだ記録がありません</h3>
+                   <p>「記録する」を押すと、ここに読んだ本がたまっていきます。</p>
+                   <button class="btn btn-primary">さいしょの1冊を追加</button>
+                 </div>
+
+   ならべ方      .app         → 画面全体を包む。左右の余白と最大幅、下タブ分の余白はここ
+                 .section     → かたまりどうしの上下の間あけ
+                 .stack       → 縦にすきま付きで並べる
+                 .row-between → 左と右に振り分ける（両端ぞろえ）
+
+   トースト      <div class="toast">記録を保存しました</div>   （JSで出し入れ）
+   モーダル      <div class="scrim"><div class="modal"> … </div></div>
+
+   うごき        要素に .anim-fade（ふわっと出る）/ .anim-pop（ぽんと出る）を付けるだけ。
+                 prefers-reduced-motion は対応ずみなので、そのままで大丈夫です。
+   ============================================================ */
+

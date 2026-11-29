@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>無限トレイル MTB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="design/tokens.css">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+    font-family:var(--font-body);font-size:var(--fs);user-select:none;-webkit-user-select:none;touch-action:none}
+  canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .hud{position:fixed;pointer-events:none;z-index:5}
+  .panel{background:color-mix(in srgb,var(--bg) 62%,transparent);border:1px solid color-mix(in srgb,var(--text) 14%,transparent);
+    border-radius:var(--r-lg);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  #topleft{left:calc(var(--sp-4) + env(safe-area-inset-left,0px));top:calc(var(--sp-4) + var(--safe-t));padding:var(--sp-3) var(--sp-4);min-width:170px}
+  #topleft .lbl,#speedbox .lbl{font-size:var(--fs-xs);color:var(--muted);letter-spacing:.08em}
+  #dist{font-family:var(--font-mono);font-weight:700;font-size:var(--fs-xl);line-height:1.2}
+  #dist small{font-size:var(--fs-sm);color:var(--muted);margin-left:2px}
+  #score{font-family:var(--font-mono);font-size:var(--fs-lg);color:var(--accent);margin-top:var(--sp-1)}
+  #speedbox{right:calc(var(--sp-4) + env(safe-area-inset-right,0px));top:calc(var(--sp-4) + var(--safe-t));padding:var(--sp-3) var(--sp-4);text-align:right;min-width:150px}
+  #speed{font-family:var(--font-mono);font-weight:700;font-size:44px;line-height:1;color:var(--text)}
+  #speed small{font-size:var(--fs-sm);color:var(--muted);margin-left:4px;font-weight:500}
+  #slope{font-size:var(--fs-sm);color:var(--muted);margin-top:var(--sp-1);font-family:var(--font-mono)}
+  #bottom{left:50%;transform:translateX(-50%);bottom:calc(var(--sp-4) + var(--safe-b));padding:var(--sp-3) var(--sp-4);width:min(360px,calc(100% - 32px))}
+  .bar{height:10px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--text) 14%,transparent);overflow:hidden}
+  .bar>i{display:block;height:100%;width:100%;border-radius:inherit;background:var(--primary);transition:background .2s}
+  .row{display:flex;justify-content:space-between;align-items:center;font-size:var(--fs-xs);color:var(--muted);margin-bottom:6px}
+  #trickLive{left:50%;top:13%;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .15s;width:min(640px,92vw)}
+  #trickLive.on{opacity:1}
+  .tl-names{font-family:var(--font-heading);font-weight:700;font-size:22px;color:var(--text);text-shadow:0 2px 12px rgba(0,0,0,.65);line-height:1.35}
+  .tl-names b{color:var(--accent);font-weight:700}
+  .tl-names .cmb{display:inline-block;margin:2px 4px;padding:1px 10px;border-radius:var(--r-pill);background:var(--primary);color:var(--on-primary);font-size:15px}
+  .tl-mult{font-family:var(--font-mono);font-weight:700;font-size:26px;color:var(--accent);text-shadow:0 2px 12px rgba(0,0,0,.65)}
+  .tl-mult small{font-size:14px;color:var(--text);margin-left:6px}
+  .combo-box{border:1px solid var(--line);border-radius:var(--r);background:var(--bg-2);padding:var(--sp-3) var(--sp-4);font-size:var(--fs-sm);margin-bottom:var(--sp-4);line-height:1.7}
+  .combo-box b{color:var(--accent)}
+  .combo-box ul{margin:6px 0;padding-left:18px}
+  .combo-box li{margin:3px 0}
+  #boostFx{inset:0;background:radial-gradient(ellipse at center,transparent 45%,color-mix(in srgb,var(--accent) 34%,transparent) 100%);opacity:0;transition:opacity .5s}
+  #boostFx.on{opacity:1;transition:opacity .08s}
+  #dexList h3{margin:var(--sp-4) 0 var(--sp-2);font-family:var(--font-heading);font-size:var(--fs-lg);color:var(--primary)}
+  .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:var(--sp-2)}
+  .dcell{border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;background:var(--bg-2);font-size:var(--fs-sm);opacity:.62}
+  .dcell.got{opacity:1;border-color:var(--primary);background:color-mix(in srgb,var(--primary) 12%,var(--surface))}
+  .dcell .n{font-weight:700;display:flex;justify-content:space-between;gap:8px}
+  .dcell .d{color:var(--muted);font-size:var(--fs-xs);margin-top:2px}
+  .dcell .p{font-family:var(--font-mono);color:var(--accent);font-size:var(--fs-xs)}
+  #toast{left:50%;top:27%;transform:translateX(-50%);text-align:center;font-family:var(--font-heading);font-weight:700;
+    font-size:26px;color:var(--accent);text-shadow:0 2px 12px rgba(0,0,0,.55);opacity:0;transition:opacity .25s,transform .25s;width:min(760px,92vw);line-height:1.35}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(-6px)}
+  #toast small{display:block;font-size:var(--fs-lg);color:var(--text);font-family:var(--font-mono)}
+  #cursormsg{left:50%;top:36%;transform:translateX(-50%);color:var(--text);font-size:var(--fs-lg);text-shadow:0 2px 10px rgba(0,0,0,.6);opacity:0;transition:opacity .4s}
+  #cursormsg.show{opacity:1}
+  #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:8}
+  #crash{position:fixed;inset:0;z-index:7;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transition:opacity .25s;
+    background:radial-gradient(ellipse at center,transparent 35%,color-mix(in srgb,var(--danger) 38%,transparent) 100%)}
+  #crash.show{opacity:1}
+  #crash h2{margin:0;font-family:var(--font-heading);font-size:46px;text-shadow:0 3px 18px rgba(0,0,0,.7);color:#fff}
+  #crash p{margin:var(--sp-2) 0 0;font-size:var(--fs-lg);color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+  .overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:var(--sp-4);
+    background:
+      radial-gradient(1200px 600px at 80% -10%,color-mix(in srgb,var(--primary) 30%,transparent),transparent 60%),
+      radial-gradient(900px 500px at 0% 110%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 60%),
+      color-mix(in srgb,var(--bg) 92%,transparent);overflow:auto}
+  .overlay.hidden{display:none}
+  .card{width:min(640px,100%);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-5);box-shadow:var(--shadow-lg)}
+  .card h1{margin:0 0 var(--sp-1);font-family:var(--font-heading);font-size:var(--fs-2xl);letter-spacing:.02em}
+  .card h1 em{font-style:normal;color:var(--primary)}
+  .card p.sub{margin:0 0 var(--sp-4);color:var(--muted);font-size:var(--fs-sm)}
+  .keys{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--sp-2) var(--sp-4);margin:var(--sp-4) 0;font-size:var(--fs-sm)}
+  .keys div{display:flex;align-items:center;gap:var(--sp-2)}
+  kbd{font-family:var(--font-mono);font-size:var(--fs-xs);background:var(--surface-2);border:1px solid var(--line);border-bottom-width:2px;border-radius:var(--r-sm);padding:2px 7px;min-width:26px;text-align:center;color:var(--text)}
+  .netbox{border:1px solid var(--line);border-radius:var(--r);background:var(--bg-2);padding:var(--sp-3) var(--sp-4);margin-bottom:var(--sp-4);font-size:var(--fs-sm)}
+  .netbox h3{margin:0 0 var(--sp-2);font-size:var(--fs);color:var(--accent)}
+  .netbox .nrow{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin-top:var(--sp-2)}
+  .netbox input{background:var(--surface-2);color:var(--text);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;font:inherit;min-height:40px;width:110px}
+  .netbox input#netCode{width:90px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.12em}
+  .netbox button{min-height:40px;padding:0 14px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--surface-2);color:var(--text);font:inherit;cursor:pointer}
+  .netbox button.go{background:var(--primary);color:var(--on-primary);border-color:transparent;font-weight:700}
+  #netStatus{margin-top:var(--sp-2);color:var(--muted);min-height:1.4em}#netStatus.ok{color:var(--success)}#netStatus.err{color:var(--danger)}
+  #roomBig{font-family:var(--font-mono);font-size:22px;letter-spacing:.2em;color:var(--accent)}
+  #netboard{right:calc(var(--sp-4) + env(safe-area-inset-right,0px));top:calc(112px + var(--safe-t));padding:var(--sp-2) var(--sp-3);min-width:170px;font-size:var(--fs-xs);display:none}
+  #netboard .r{display:flex;gap:8px;align-items:center;padding:2px 0}#netboard .r.me{color:var(--accent);font-weight:700}
+  #netboard i{width:9px;height:9px;border-radius:50%;flex:none}#netboard .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px}#netboard .d{font-family:var(--font-mono)}
+  #matchbar{left:50%;transform:translateX(-50%);top:calc(var(--sp-4) + var(--safe-t));padding:var(--sp-2) var(--sp-4);display:none;font-size:var(--fs-lg);white-space:nowrap;background:color-mix(in srgb,var(--bg) 70%,transparent);border:1px solid color-mix(in srgb,var(--text) 16%,transparent);border-radius:var(--r);backdrop-filter:blur(6px)}
+  #matchbar b{color:var(--accent)}#matchbar small{color:var(--danger)}
+  #bigcount{left:0;right:0;top:30%;text-align:center;font-family:var(--font-heading);font-size:clamp(64px,16vw,170px);font-weight:800;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.7);opacity:0;transition:opacity .2s}
+  .rr{display:flex;gap:var(--sp-3);align-items:center;padding:8px 10px;border-radius:var(--r-sm)}.rr.me{background:var(--primary-soft);color:var(--accent);font-weight:700}
+  .rr .n{flex:1;display:flex;gap:8px;align-items:center}.rr .n i{width:10px;height:10px;border-radius:50%}.rr .d{font-family:var(--font-mono)}.rr>span:first-child{width:44px;text-align:center;font-size:20px}
+  .opts{display:flex;gap:var(--sp-3);flex-wrap:wrap;align-items:end;margin-bottom:var(--sp-4)}
+  .opts label{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-xs);color:var(--muted)}
+  .opts select,.opts input{background:var(--surface-2);color:var(--text);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;font:inherit;font-size:var(--fs);min-height:44px}
+  .opts input{width:140px;font-family:var(--font-mono)}
+  button{font:inherit;cursor:pointer;border:0;border-radius:var(--r);min-height:48px;padding:0 var(--sp-5);transition:transform .12s ease}
+  button:active{transform:scale(.98)}
+  .btn-main{background:var(--primary);color:var(--on-primary);font-weight:700;font-size:var(--fs-lg);box-shadow:var(--shadow-accent);width:100%}
+  .btn-sub{background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
+  .best{display:flex;gap:var(--sp-4);color:var(--muted);font-size:var(--fs-sm);margin-bottom:var(--sp-4);font-family:var(--font-mono)}
+  .best b{color:var(--accent);font-weight:700}
+  #loading{position:fixed;inset:0;z-index:11;display:none;align-items:center;justify-content:center;background:var(--bg);color:var(--muted)}
+  #touch{position:fixed;inset:auto 0 0 0;z-index:6;display:none;justify-content:space-between;padding:0 var(--sp-4) calc(var(--sp-4) + var(--safe-b));pointer-events:none}
+  #touch .grp{display:flex;gap:var(--sp-3);pointer-events:auto;align-items:flex-end}
+  #touch button{width:74px;height:74px;border-radius:50%;padding:0;font-weight:700;background:color-mix(in srgb,var(--bg) 55%,transparent);color:var(--text);border:1px solid color-mix(in srgb,var(--text) 25%,transparent);backdrop-filter:blur(6px)}
+  #touch button.on{background:var(--primary);color:var(--on-primary)}
+  body.touch #touch{display:flex}
+  body.touch #bottom{bottom:calc(110px + var(--safe-b))}
+  .corner{right:calc(var(--sp-4) + env(safe-area-inset-right,0px));bottom:calc(var(--sp-4) + var(--safe-b));pointer-events:none;color:var(--muted);font-size:var(--fs-xs);text-align:right;line-height:1.7;opacity:.85}
+  body.touch .corner{display:none}
+  @media (max-width:1100px){.corner{display:none}}
+  @media (max-width:640px){#speed{font-size:34px}.keys{grid-template-columns:1fr}.card{padding:var(--sp-4)}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div class="hud panel" id="topleft">
+  <div class="lbl">きょり</div>
+  <div id="dist">0<small>m</small></div>
+  <div class="lbl" style="margin-top:6px">スコア</div>
+  <div id="score">0</div>
+</div>
+<div class="hud panel" id="speedbox">
+  <div class="lbl">そくど</div>
+  <div id="speed">0<small>km/h</small></div>
+  <div id="slope">平坦</div>
+</div>
+<div class="hud panel" id="netboard"></div>
+<div class="hud" id="matchbar"></div>
+<div class="hud" id="bigcount"></div>
+<div class="hud panel" id="bottom">
+  <div class="row"><span>スタミナ（W ペダル / Shift ダッシュ）</span><span id="stamtxt">100%</span></div>
+  <div class="bar"><i id="stam"></i></div>
+</div>
+<div class="hud" id="trickLive"><div class="tl-names" id="tlNames"></div><div class="tl-mult" id="tlMult"></div></div>
+<div class="hud" id="boostFx"></div>
+<div class="hud" id="toast"></div>
+<div class="hud" id="cursormsg"></div>
+<div class="hud corner" id="corner">W こぐ ・ S ブレーキ(長押しでバック) ・ A/D ハンドル ・ Space ジャンプ<br>空中: 方向キー=回転 ・ Shift/Space+方向=ポーズ ・ ちょん押し=バースピン/ウィップ<br>Tab 技の一覧 ・ R やり直し ・ V 視点 ・ U 音 ・ P 停止</div>
+
+<div id="crash"><h2>ころんだ！</h2><p id="crashmsg"></p></div>
+<div id="fade"></div>
+
+<div class="overlay" id="menu">
+  <div class="card">
+    <h1>無限トレイル <em>MTB</em></h1>
+    <p class="sub">ランダムに生まれる山道を、リアルな物理のマウンテンバイクで下ろう。道はどこまでも続く。</p>
+    <div class="best"><span>ベスト距離 <b id="bestDist">0</b> m</span><span>ベストスコア <b id="bestScore">0</b></span></div>
+    <div class="keys">
+      <div><kbd>W</kbd> / <kbd>↑</kbd> ペダルをこぐ ・ <kbd>Shift</kbd> ダッシュ</div>
+      <div><kbd>S</kbd> / <kbd>↓</kbd> ブレーキ。止まっても押し続けると<b style="color:var(--accent)">バック</b></div>
+      <div><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> ハンドル</div>
+      <div><kbd>Space</kbd> 押してしゃがみ、離してジャンプ</div>
+      <div><kbd>Q</kbd> 地面でウィリー ・ <kbd>E</kbd>+<kbd>S</kbd> ストッピー</div>
+      <div><kbd>R</kbd> やり直し ・ <kbd>V</kbd> 視点 ・ <kbd>P</kbd> 停止 ・ <kbd>U</kbd> 音</div>
+    </div>
+    <div class="combo-box">
+      <b>空中の技は、基本操作の組み合わせだけで出ます</b>（飛んだら、いったんキーを離してから）
+      <ul>
+        <li><kbd>←</kbd><kbd>→</kbd> ちょん押し → スピン　<kbd>↑</kbd> フロントフリップ　<kbd>↓</kbd> バックフリップ（連打で複数回転）</li>
+        <li><kbd>Shift</kbd> を押しながら方向 → ポーズ　<kbd>↑</kbd> スーパーマン ・ <kbd>↓</kbd> クリフハンガー ・ <kbd>←</kbd> テーブルトップ ・ <kbd>→</kbd> スクラブ ・ 斜めもあり</li>
+        <li><kbd>Space</kbd> を押しながら方向 → 別のポーズ（シートグラブ、ヒールクリッカー、カンカン…）</li>
+        <li><kbd>Shift</kbd>と<kbd>Space</kbd>を同時に → <b>重ね技</b>　／　<kbd>Space</kbd>ちょん押し=バースピン ・ <kbd>Shift</kbd>ちょん押し=テールウィップ</li>
+      </ul>
+      全部の組み合わせは <kbd>Tab</kbd> の図鑑で見られます。
+    </div>
+    <div class="netbox">
+      <h3>友達とオンラインで走る（無料・最大8人）</h3>
+      <div class="nrow"><label>名前 <input id="netName" maxlength="10" placeholder="ライダー"></label>
+        <button class="go" id="netHost">部屋を作る</button>
+        <span style="color:var(--muted)">または</span>
+        <input id="netCode" maxlength="6" placeholder="部屋コード"><button id="netJoin">参加</button>
+        <button id="netLeave" style="display:none">退出</button></div>
+      <div id="netStatus">部屋を作ると5文字のコードが出る。友達はそのコードで入ると、同じコースを一緒に走れる（ぶつからず、すり抜け）。</div>
+      <div class="nrow" id="matchRow"><span style="color:var(--accent);font-weight:700">対決</span><button class="go" id="matchRace">レース（ゴールまで競走）</button><button class="go" id="matchTrick">トリックバトル（90秒）</button></div>
+      <div id="matchWait" style="display:none;margin-top:var(--sp-2);color:var(--accent)">ホストが対決を始めるのを待とう（始まると自動で移動します）</div>
+      <div style="margin-top:var(--sp-2);color:var(--muted);font-size:var(--fs-xs);line-height:1.6">ひとりでも押せる（タイムアタック／ハイスコア挑戦）。<br><b>レース</b>: 同じ新コースを3・2・1でスタート。先にゴール（山1000m／パーク・室内760m）。ころぶ・やり直しは1回+3秒。技のブーストで差をつけろ。<br><b>トリックバトル</b>: 90秒で技の点が高い人が勝ち。ころぶと持ち点が15%へる。大技は相手の画面にも流れる。</div>
+      <div class="nrow" id="roomRow" style="display:none"><span>部屋コード</span><span id="roomBig"></span><button id="netCopy">リンクをコピー</button></div>
+    </div>
+    <div class="opts">
+      <label>コース<select id="mode"><option value="trail" selected>マウンテン（山道）</option><option value="park">パーク（ジャンプ台）</option><option value="indoor">室内パーク（体育館）</option></select></label>
+      <label>コースのタネ（同じ数字＝同じコース）<input id="seedIn" inputmode="numeric" placeholder="ランダム"></label>
+      <label>画質<select id="quality"><option value="low">軽い</option><option value="mid" selected>ふつう</option><option value="high">きれい</option></select></label>
+      <label>操作アシスト<select id="assist"><option value="1" selected>かんたん（着地を自動で補正）</option><option value="0.4">リアル（補正は弱め）</option></select></label>
+    </div>
+    <div style="display:flex;gap:var(--sp-3)"><button class="btn-main" id="startBtn">スタート</button><button class="btn-sub" id="dexBtn" style="white-space:nowrap">トリック図鑑 <span id="dexCount"></span></button></div>
+    <p class="sub" style="margin:var(--sp-3) 0 0">ヒント: 速度が出るほど遠く・高く飛べる。高く飛ぶほど回転を重ねられる（低すぎると「もっと高く飛ぼう！」と教えてくれる）。着地は自動で整うので、技に集中しよう。</p>
+  </div>
+</div>
+<div class="overlay hidden" id="result">
+  <div class="card" style="text-align:center">
+    <h1 id="resTitle"></h1>
+    <div id="resRows" style="text-align:left;margin:var(--sp-4) 0"></div>
+    <p class="sub" id="resNote"></p>
+    <div style="display:flex;gap:var(--sp-3)"><button class="btn-main" id="resAgain">もう一回（新しいコース）</button><span id="resWait" style="display:none;flex:1;align-self:center;color:var(--muted)">ホストが次を始めるのを待っています…</span><button class="btn-sub" id="resMenu" style="white-space:nowrap">メニュー</button></div>
+  </div>
+</div>
+<div class="overlay hidden" id="pause">
+  <div class="card" style="text-align:center">
+    <h1>一時停止</h1>
+    <p class="sub">P か Esc でつづき</p>
+    <div style="display:flex;gap:var(--sp-3)"><button class="btn-main" id="resumeBtn">つづける</button><button class="btn-sub" id="pauseDexBtn">図鑑</button><button class="btn-sub" id="menuBtn">メニュー</button></div>
+  </div>
+</div>
+<div class="overlay hidden" id="dex">
+  <div class="card" style="width:min(860px,100%);max-height:calc(100vh - 32px);overflow:auto">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-2)">
+      <h1 style="margin:0">トリック図鑑 <em id="dexNum"></em></h1>
+      <button class="btn-sub" id="dexClose" style="min-height:40px">閉じる</button>
+    </div>
+    <p class="sub">決めたトリックは色が付いて記録されます。空中で同時に決めるほど倍率UP。</p>
+    <div id="dexList"></div>
+  </div>
+</div>
+<div id="loading">コースを作っています…</div>
+
+<div id="touch">
+  <div class="grp"><button data-k="left">◀</button><button data-k="right">▶</button></div>
+  <div class="grp"><button data-k="brake">ブレーキ</button><button data-k="hop">ジャンプ</button><button data-k="pedal" style="width:92px;height:92px">こぐ</button></div>
+</div>
+
+<script src="js/vendor/three.min.js"></script>
+<script src="js/world.js?v=18"></script>
+<script src="js/bike.js?v=18"></script>
+<script src="js/model.js?v=18"></script>
+<script src="js/tricks.js?v=18"></script>
+<script src="js/vendor/peerjs.min.js"></script>
+<script src="js/audio.js?v=18"></script>
+<script src="js/net.js?v=18"></script>
+<script src="js/main.js?v=18"></script>
+</body>
+</html>

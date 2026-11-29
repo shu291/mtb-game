@@ -1,0 +1,47 @@
+{
+  "app": {"name": "無限トレイル MTB", "purpose": "ランダム生成の無限の山道をリアル物理のマウンテンバイクで下る3Dゲーム", "users": "ブラウザでサクッと遊びたい人", "platform": "単一HTML（three.js・ローカル同梱）", "scene": "机に座って5〜15分、キーボードで遊ぶ"},
+  "directions": [
+    {
+      "id": "A",
+      "name": "夕焼けトレイル",
+      "mood": "あたたかい / 疾走感 / 半透明パネル",
+      "why": "ゲーム画面は森と空が主役なので、HUDは暗く透ける夕焼け色にして景色の邪魔をしないため",
+      "palette": {"bg": "#17120F", "surface": "#221A15", "border": "#3A2C22", "text": "#FBEFE3", "muted": "#C2AD9A", "primary": "#FF8A3D", "onPrimary": "#1A0F08", "accent": "#FFD166", "danger": "#FF5C5C", "success": "#7BD88F"},
+      "fonts": {"heading": "Zen Kaku Gothic New", "body": "Noto Sans JP", "mono": "JetBrains Mono", "headingWeight": 700, "bodyWeight": 400},
+      "radius": {"sm": 10, "md": 14, "lg": 18},
+      "shadow": "0 8px 24px rgba(0,0,0,.35)",
+      "density": "標準",
+      "scheme": "dark",
+      "keyImages": [],
+      "icons": ["timer", "flame", "trophy"]
+    },
+    {
+      "id": "B",
+      "name": "朝霧の森",
+      "mood": "すがすがしい / 明るい / やわらかい",
+      "why": "朝の霧がかかった森のコースに合わせ、白っぽく軽いパネルで爽やかさを出すため",
+      "palette": {"bg": "#F3F1E8", "surface": "#FFFFFF", "border": "#D8D4C3", "text": "#1F2A21", "muted": "#566158", "primary": "#2F7D4F", "onPrimary": "#FFFFFF", "accent": "#E58A1F", "danger": "#C0392B", "success": "#2F7D4F"},
+      "fonts": {"heading": "Zen Maru Gothic", "body": "Noto Sans JP", "mono": "JetBrains Mono", "headingWeight": 700, "bodyWeight": 400},
+      "radius": {"sm": 12, "md": 16, "lg": 20},
+      "shadow": "0 1px 2px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.08)",
+      "density": "ゆったり",
+      "scheme": "light",
+      "keyImages": [],
+      "icons": ["timer", "flame", "trophy"]
+    },
+    {
+      "id": "C",
+      "name": "ガレ場ラリー",
+      "mood": "高コントラスト / 計器盤 / ぎっしり",
+      "why": "高速で流れる画面でも速度や体力が一瞬で読めるよう、黒地に蛍光色で数字を強調するため",
+      "palette": {"bg": "#0D0D0D", "surface": "#1A1A1A", "border": "#333333", "text": "#F5F5F5", "muted": "#A8A8A8", "primary": "#FFE600", "onPrimary": "#111111", "accent": "#00D1FF", "danger": "#FF3B30", "success": "#34C759"},
+      "fonts": {"heading": "Noto Sans JP", "body": "Noto Sans JP", "mono": "JetBrains Mono", "headingWeight": 700, "bodyWeight": 400},
+      "radius": {"sm": 6, "md": 8, "lg": 10},
+      "shadow": "none",
+      "density": "ぎっしり",
+      "scheme": "dark",
+      "keyImages": [],
+      "icons": ["timer", "flame", "trophy"]
+    }
+  ]
+}
