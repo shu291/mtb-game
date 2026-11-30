@@ -125,16 +125,20 @@ const Net = (function () {
     return '接続エラー（' + (t || '不明') + '）';
   };
 
-  function host(name, getSeed, tries) {
+  const cleanCode = c => (c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+  function host(name, getSeed, tries, custom) {
     leave(true);
+    custom = cleanCode(custom);
+    if (custom && custom.length < 4) { setStatus('部屋コードは4〜12文字の英数字にしてね（空なら自動で作る）', 'err'); return; }
     myName = name || myName; isHost = true; active = true; tries = tries || 0;
-    const code = randCode();
+    const code = custom || randCode();
     setStatus('部屋を作っています…');
     peer = newPeer(PREFIX + code, pid => {
       myId = pid; room = code;
       setStatus('部屋コード ' + code + ' ができた。友達に送ってスタートを押そう', 'ok');
       if (cb.onRoom) cb.onRoom(code, true);
     }, e => {
+      if (e && e.type === 'unavailable-id' && custom) { setStatus('そのコード（' + code + '）はいま使われています。別のコードにしてね', 'err'); leave(true); return; }
       if (e && e.type === 'unavailable-id' && tries < 5) { try { peer.destroy(); } catch (x) { } return host(name, getSeed, tries + 1); }
       setStatus(errText(e), 'err'); if (e && e.type !== 'peer-unavailable') leave(true);
     });
@@ -151,7 +155,7 @@ const Net = (function () {
 
   function join(name, code) {
     leave(true);
-    code = (code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    code = cleanCode(code);
     if (code.length < 4) { setStatus('部屋コードを入れてね', 'err'); return; }
     myName = name || myName; isHost = false; active = true; room = code;
     setStatus('部屋 ' + code + ' につないでいます…');
