@@ -95,7 +95,7 @@ const Net = (function () {
     if (m.t === 'st') { onState(m); if (isHost) sendAll(m, fromId); }
     else if (m.t === 'fx') { if (cb.toast) cb.toast(m.x); if (isHost) sendAll(m, fromId); }
     else if (m.t === 'seed') { if (!isHost && cb.onSeed) cb.onSeed(m.seed, m.name, m.mode); }
-    else if (m.t === 'welcome') { if (cb.onSeed) cb.onSeed(m.seed, m.host, m.mode); setStatus('部屋 ' + room + ' に参加した！', 'ok'); }
+    else if (m.t === 'welcome') { if (cb.onSeed) cb.onSeed(m.seed, m.host, m.mode); setStatus('合言葉「' + room + '」の部屋に参加した！', 'ok'); }
     else if (m.t === 'left') { removeWithTwin(m.id); }
     else if (m.t === 'match' || m.t === 'fin' || m.t === 'reg') { if (cb.onMsg) cb.onMsg(m); if (isHost) sendAll(m, fromId); }
   }
@@ -119,26 +119,35 @@ const Net = (function () {
   }
   const errText = e => {
     const t = e && e.type;
-    if (t === 'peer-unavailable') return 'その部屋コードの部屋が見つかりません（コードを確かめてね）';
+    if (t === 'peer-unavailable') return 'その合言葉の部屋が見つかりません（合言葉を確かめてね。ひらがな/カタカナ・数字の違いに注意）';
     if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed') return 'ネットにつながらないか、連絡係サーバーに届きません';
     if (t === 'browser-incompatible') return 'このブラウザはオンライン対戦に対応していません';
     return '接続エラー（' + (t || '不明') + '）';
   };
 
-  const cleanCode = c => (c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+  // 合言葉: 好きな文字でOK(日本語も)。大文字小文字・空白は無視。通信用のIDは合言葉から計算した英数字にする
+  const cleanCode = c => (c || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase().slice(0, 20);
+  function hash53(str) {                       // cyrb53: 短い文字列から53bitの数を作る
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+  }
+  const peerIdOf = c => PREFIX + 'w' + hash53(c).toString(36);
   function host(name, getSeed, tries, custom) {
     leave(true);
     custom = cleanCode(custom);
-    if (custom && custom.length < 4) { setStatus('部屋コードは4〜12文字の英数字にしてね（空なら自動で作る）', 'err'); return; }
+    if (custom && custom.length < 2) { setStatus('合言葉は2文字以上にしてね（空なら自動で作る）', 'err'); return; }
     myName = name || myName; isHost = true; active = true; tries = tries || 0;
-    const code = custom || randCode();
+    const code = custom || randCode().toLowerCase();
     setStatus('部屋を作っています…');
-    peer = newPeer(PREFIX + code, pid => {
+    peer = newPeer(peerIdOf(code), pid => {
       myId = pid; room = code;
-      setStatus('部屋コード ' + code + ' ができた。友達に送ってスタートを押そう', 'ok');
+      setStatus('合言葉「' + code + '」の部屋ができた。友達に合言葉を教えてスタートを押そう', 'ok');
       if (cb.onRoom) cb.onRoom(code, true);
     }, e => {
-      if (e && e.type === 'unavailable-id' && custom) { setStatus('そのコード（' + code + '）はいま使われています。別のコードにしてね', 'err'); leave(true); return; }
+      if (e && e.type === 'unavailable-id' && custom) { setStatus('その合言葉「' + code + '」はいま使われています。別の合言葉にしてね', 'err'); leave(true); return; }
       if (e && e.type === 'unavailable-id' && tries < 5) { try { peer.destroy(); } catch (x) { } return host(name, getSeed, tries + 1); }
       setStatus(errText(e), 'err'); if (e && e.type !== 'peer-unavailable') leave(true);
     });
@@ -156,15 +165,15 @@ const Net = (function () {
   function join(name, code) {
     leave(true);
     code = cleanCode(code);
-    if (code.length < 4) { setStatus('部屋コードを入れてね', 'err'); return; }
+    if (code.length < 2) { setStatus('合言葉を入れてね', 'err'); return; }
     myName = name || myName; isHost = false; active = true; room = code;
-    setStatus('部屋 ' + code + ' につないでいます…');
+    setStatus('合言葉「' + code + '」の部屋につないでいます…');
     let done = false;
     peer = newPeer(undefined, pid => {
       myId = pid;
-      const c = peer.connect(PREFIX + code, { reliable: false, serialization: 'json' });
+      const c = peer.connect(peerIdOf(code), { reliable: false, serialization: 'json' });
       hostConn = c;
-      const to = setTimeout(() => { if (!done) { setStatus('つながりませんでした。コードを確かめてね。学校・会社のWi-Fiは直通を止めることがある（スマホのテザリングなら通りやすい）', 'err'); leave(true); } }, 15000);
+      const to = setTimeout(() => { if (!done) { setStatus('つながりませんでした。合言葉を確かめてね。学校・会社のWi-Fiは直通を止めることがある（スマホのテザリングなら通りやすい）', 'err'); leave(true); } }, 15000);
       c.on('open', () => { done = true; clearTimeout(to); hookConn(c, true); });
       c.on('data', d => { if (d && d.t === 'full') { setStatus('部屋がいっぱいです（最大' + MAX_PLAYERS + '人）', 'err'); leave(true); } });
     }, e => { setStatus(errText(e), 'err'); leave(true); });
