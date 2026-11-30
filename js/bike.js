@@ -38,7 +38,7 @@ function makeBike() {
     front: { grounded: false, c: 0, N: 0, vlong: 0, skid: false },
     airTime: 0, pitchSum: 0, yawSum: 0, rollLean: 0, lowside: 0,
     wasGround: true, coyote: 0, speed: 0, vlongBody: 0,
-    events: [], lastImpact: 0, slope: 0, mu: 1, powerNow: 0, assist: 1, hAbove: 0, tLand: 0, reversing: false, brakeEff: 0,
+    events: [], lastImpact: 0, slope: 0, mu: 1, sprinting: false, powerNow: 0, assist: 1, hAbove: 0, tLand: 0, reversing: false, brakeEff: 0,
     kin: { back: false, on: false, th: 0, psi: 0, ph: 0, dth: 0, dpsi: 0, dph: 0, thTurns: 0, psiTurns: 0, th0: 0, psiBase: 0 },
   };
 
@@ -231,14 +231,15 @@ function makeBike() {
     if (ctl.pedal > 0) {
       const sprint = ctl.sprint && s.stamina > 0.02;
       const pf = 0.55 + 0.45 * Math.sqrt(Math.max(s.stamina, 0));
-      const P = (sprint ? 720 : 330) * pf * ctl.pedal;
-      const cad = 1 - World.sstep(13, 23, vv);                         // 高速ではペダルが空回り
-      drive = Math.min(P / Math.max(vv, 1.4), sprint ? 520 : 400) * cad;
+      s.sprinting = sprint;
+      const P = (sprint ? 1050 : 330) * pf * ctl.pedal;                // ダッシュは出力を大きく(以前720)
+      const cad = sprint ? 1 - World.sstep(16, 27, vv) : 1 - World.sstep(13, 23, vv);   // ダッシュ中は高速まで空回りしにくい
+      drive = Math.min(P / Math.max(vv, 1.4), sprint ? 700 : 400) * cad;
       s.stamina -= (sprint ? 0.12 : (vv > 8 ? 0 : 0.004)) * dt * ctl.pedal;   // 高速で流しているときは消耗しない
       if (!sprint) s.stamina += 0.03 * dt;
       s.powerNow = P * cad;
     } else {
-      s.stamina += 0.1 * dt; s.powerNow = 0;
+      s.stamina += 0.1 * dt; s.powerNow = 0; s.sprinting = false;
     }
     if (reversing) drive = -260 * clamp((3.4 + s.vlongBody) / 1.2, 0, 1);       // 後ろへ(最大 約12km/h)
     s.stamina = clamp(s.stamina, 0, 1);
