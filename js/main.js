@@ -93,30 +93,25 @@
   document.querySelectorAll('#tutil button').forEach(b => {
     b.addEventListener('pointerdown', e => {
       e.preventDefault(); Sound.start();
-      if (b.dataset.u === 'tricks') return;
       const code = b.dataset.u === 'pause' ? 'KeyP' : 'KeyR';
       dispatchEvent(new KeyboardEvent('keydown', { code })); dispatchEvent(new KeyboardEvent('keyup', { code }));
     });
   });
-  // 技パッド: 1つのボタンで「修飾キー+方向」をまとめて押す。pulse は 0.09 秒だけ押す(バースピン/テール用のちょん押し)
-  const TRICK_KEYS = {
-    fwd: ['ArrowUp'], back: ['ArrowDown'], spinL: ['ArrowLeft'], spinR: ['ArrowRight'],
-    bar: { pulse: 'Space' }, tail: { pulse: 'ShiftLeft' }, nohand: ['ShiftLeft'], tuck: ['Space'],
-    superman: ['ShiftLeft', 'ArrowUp'], cliff: ['ShiftLeft', 'ArrowDown'], table: ['ShiftLeft', 'ArrowLeft'], scrub: ['ShiftLeft', 'ArrowRight'],
-    seat: ['Space', 'ArrowUp'], heel: ['Space', 'ArrowDown'], cancan: ['Space', 'ArrowLeft'], look: ['Space', 'ArrowRight'],
-  };
-  document.querySelectorAll('#tricks button').forEach(b => {
-    const def = TRICK_KEYS[b.dataset.t]; if (!def) return;
-    const codes = Array.isArray(def) ? def : [def.pulse];
-    const on = e => {
-      e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} b.classList.add('on'); Sound.start();
-      codes.forEach(c => pressKey(c, true));
-      if (def.pulse) setTimeout(() => { codes.forEach(c => pressKey(c, false)); b.classList.remove('on'); }, 90);
-    };
-    const off = e => { e.preventDefault(); if (def.pulse) return; codes.forEach(c => pressKey(c, false)); b.classList.remove('on'); };
-    b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off);
-  });
-  { const tb = document.querySelector('#tutil [data-u=tricks]'), pad = $('tricks'); if (tb) tb.addEventListener('pointerdown', e => { e.preventDefault(); pad.classList.toggle('open'); tb.classList.toggle('on'); }); }
+  // 十字キー: 指をすべらせて方向を変えられる(斜めは2方向同時)。Shift/Space系の技はダッシュ・ジャンプを押しながら使う
+  { const dp = $('dpad');
+    if (dp) {
+      const DIRS = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' };
+      let pid = null;
+      const apply = e => {
+        const r = dp.getBoundingClientRect(), dx = (e.clientX - (r.left + r.width / 2)) / r.width, dy = (e.clientY - (r.top + r.height / 2)) / r.height, dz = 0.14;
+        const want = { left: dx < -dz, right: dx > dz, up: dy < -dz, down: dy > dz };
+        for (const d in DIRS) { if (want[d] !== !!keys[DIRS[d]]) pressKey(DIRS[d], want[d]); dp.dataset[d] = want[d] ? '1' : ''; }
+      };
+      const end = e => { if (e.pointerId !== pid) return; pid = null; for (const d in DIRS) { pressKey(DIRS[d], false); dp.dataset[d] = ''; } };
+      dp.addEventListener('pointerdown', e => { e.preventDefault(); if (pid !== null) return; pid = e.pointerId; try { dp.setPointerCapture(pid); } catch (_) {} Sound.start(); apply(e); });
+      dp.addEventListener('pointermove', e => { if (e.pointerId === pid) apply(e); });
+      dp.addEventListener('pointerup', end); dp.addEventListener('pointercancel', end);
+    } }
   // 指だけで操作する端末(マウスやトラックパッドが主ではない)のときだけボタンを出す。#touch を付けると強制表示
   const fingerOnly = matchMedia('(hover: none) and (pointer: coarse)').matches || /[#&]touch\b/.test(location.hash);
   if (fingerOnly) document.body.classList.add('touch');
