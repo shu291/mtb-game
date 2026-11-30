@@ -161,6 +161,13 @@
     <h1>無限トレイル <em>MTB</em></h1>
     <p class="sub">ランダムに生まれる山道を、リアルな物理のマウンテンバイクで下ろう。道はどこまでも続く。</p>
     <div class="best"><span>ベスト距離 <b id="bestDist">0</b> m</span><span>ベストスコア <b id="bestScore">0</b></span></div>
+    <div class="opts">
+      <label>コース<select id="mode"><option value="trail" selected>マウンテン（山道）</option><option value="park">パーク（ジャンプ台）</option><option value="indoor">室内パーク（体育館）</option></select></label>
+      <label>コースのタネ（同じ数字＝同じコース）<input id="seedIn" inputmode="numeric" placeholder="ランダム"></label>
+      <label>画質<select id="quality"><option value="low">軽い</option><option value="mid" selected>ふつう</option><option value="high">きれい</option></select></label>
+      <label>操作アシスト<select id="assist"><option value="1" selected>かんたん（着地を自動で補正）</option><option value="0.4">リアル（補正は弱め）</option></select></label>
+    </div>
+    <div style="display:flex;gap:var(--sp-3);margin-bottom:var(--sp-4)"><button class="btn-main" id="startBtn">ひとりで走る（スタート）</button><button class="btn-sub" id="dexBtn" style="white-space:nowrap">トリック図鑑 <span id="dexCount"></span></button></div>
     <div class="keys">
       <div><kbd>W</kbd> / <kbd>↑</kbd> ペダルをこぐ ・ <kbd>Shift</kbd> ダッシュ</div>
       <div><kbd>S</kbd> / <kbd>↓</kbd> ブレーキ。止まっても押し続けると<b style="color:var(--accent)">バック</b></div>
@@ -198,13 +205,6 @@
       <div class="nrow"><button class="go" id="splitRace">レース</button><button class="go" id="splitTrick">トリックバトル</button><button id="splitFree">フリー走行</button></div>
       <div style="margin-top:var(--sp-2);color:var(--muted);font-size:var(--fs-xs);line-height:1.7"><b>1P</b>（左画面）: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ・ <kbd>左Shift</kbd> ダッシュ／ポーズ ・ <kbd>Space</kbd> ジャンプ／ポーズ<br><b>2P</b>（右画面）: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> ・ <kbd>右Shift</kbd> ダッシュ／ポーズ ・ <kbd>Enter</kbd> ジャンプ／ポーズ ・ <kbd>Backspace</kbd> やり直し<br>ルールはオンライン対決と同じ（上のコース選択が使われる）。1Pのやり直しは <kbd>R</kbd>。</div>
     </div>
-    <div class="opts">
-      <label>コース<select id="mode"><option value="trail" selected>マウンテン（山道）</option><option value="park">パーク（ジャンプ台）</option><option value="indoor">室内パーク（体育館）</option></select></label>
-      <label>コースのタネ（同じ数字＝同じコース）<input id="seedIn" inputmode="numeric" placeholder="ランダム"></label>
-      <label>画質<select id="quality"><option value="low">軽い</option><option value="mid" selected>ふつう</option><option value="high">きれい</option></select></label>
-      <label>操作アシスト<select id="assist"><option value="1" selected>かんたん（着地を自動で補正）</option><option value="0.4">リアル（補正は弱め）</option></select></label>
-    </div>
-    <div style="display:flex;gap:var(--sp-3)"><button class="btn-main" id="startBtn">スタート</button><button class="btn-sub" id="dexBtn" style="white-space:nowrap">トリック図鑑 <span id="dexCount"></span></button></div>
     <p class="sub" style="margin:var(--sp-3) 0 0">ヒント: 速度が出るほど遠く・高く飛べる。高く飛ぶほど回転を重ねられる（低すぎると「もっと高く飛ぼう！」と教えてくれる）。着地は自動で整うので、技に集中しよう。</p>
   </div>
 </div>
