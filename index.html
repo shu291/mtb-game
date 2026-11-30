@@ -120,6 +120,10 @@
   #touch button.on{background:var(--primary);color:var(--on-primary)}
   #tutil{position:fixed;z-index:6;top:calc(132px + var(--safe-t));right:var(--sp-4);display:none;gap:var(--sp-2)}
   #tutil button{width:44px;height:44px;border-radius:50%;padding:0;font-size:var(--fs-lg);background:color-mix(in srgb,var(--bg) 55%,transparent);color:var(--text);border:1px solid color-mix(in srgb,var(--text) 25%,transparent);touch-action:none}
+  #tricks{position:fixed;z-index:6;left:var(--sp-4);bottom:calc(240px + var(--safe-b));display:none;grid-template-columns:repeat(4,62px);gap:var(--sp-1)}
+  #tricks.open{display:grid}
+  #tricks button{height:46px;border-radius:var(--r-sm);padding:0;font-size:12px;line-height:1.2;font-weight:700;touch-action:none;background:color-mix(in srgb,var(--bg) 50%,transparent);color:var(--text);border:1px solid color-mix(in srgb,var(--text) 25%,transparent)}
+  #tricks button.on,#tutil button.on{background:var(--primary);color:var(--on-primary)}
   body.touch #touch{display:flex}
   body.touch #tutil{display:flex}
   body.touch .keys{display:none}
@@ -245,21 +249,27 @@
 </div>
 <div id="loading">コースを作っています…</div>
 
-<div id="tutil"><button data-u="pause" aria-label="一時停止">⏸</button><button data-u="reset" aria-label="やり直し">↺</button></div>
+<div id="tutil"><button data-u="pause" aria-label="一時停止">⏸</button><button data-u="reset" aria-label="やり直し">↺</button><button data-u="tricks" aria-label="技パッド">技</button></div>
+<div id="tricks">
+  <button data-t="fwd">前転</button><button data-t="back">後転</button><button data-t="spinL">左スピン</button><button data-t="spinR">右スピン</button>
+  <button data-t="bar">バー<br>スピン</button><button data-t="tail">テール<br>ウィップ</button><button data-t="nohand">ノー<br>ハンド</button><button data-t="tuck">タック</button>
+  <button data-t="superman">スーパー<br>マン</button><button data-t="cliff">クリフ<br>ハンガー</button><button data-t="table">テーブル<br>トップ</button><button data-t="scrub">スクラブ</button>
+  <button data-t="seat">シート<br>グラブ</button><button data-t="heel">ヒール<br>クリッカー</button><button data-t="cancan">カンカン</button><button data-t="look">ルック<br>バック</button>
+</div>
 <div id="touch">
   <div class="grp"><button data-k="left" aria-label="左">◀</button><button data-k="right" aria-label="右">▶</button></div>
   <div class="grp r"><button data-k="sprint">ダッシュ</button><button data-k="hop">ジャンプ</button><button data-k="brake">ブレーキ</button><button data-k="pedal" class="big">こぐ</button></div>
 </div>
 
 <script src="js/vendor/three.min.js"></script>
-<script src="js/world.js?v=33"></script>
-<script src="js/bike.js?v=33"></script>
-<script src="js/model.js?v=33"></script>
-<script src="js/tricks.js?v=33"></script>
+<script src="js/world.js?v=34"></script>
+<script src="js/bike.js?v=34"></script>
+<script src="js/model.js?v=34"></script>
+<script src="js/tricks.js?v=34"></script>
 <script src="js/vendor/peerjs.min.js"></script>
 <script src="js/turn-config.js"></script>
-<script src="js/audio.js?v=33"></script>
-<script src="js/net.js?v=33"></script>
-<script src="js/main.js?v=33"></script>
+<script src="js/audio.js?v=34"></script>
+<script src="js/net.js?v=34"></script>
+<script src="js/main.js?v=34"></script>
 </body>
 </html>
