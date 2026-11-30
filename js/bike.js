@@ -32,7 +32,7 @@ function makeBike() {
   const s = {
     pos: new V(), vel: new V(), q: new Q(), w: new V(),
     shift: 0, steerS: 0, steerAng: 0,
-    stamina: 1, hopCharge: 0, hopCool: 0,
+    stamina: 1, sprintLock: false, hopCharge: 0, hopCool: 0,
     crashed: false, crashTime: 0, crashReason: '',
     rear: { grounded: false, c: 0, N: 0, vlong: 0, skid: false },
     front: { grounded: false, c: 0, N: 0, vlong: 0, skid: false },
@@ -229,7 +229,10 @@ function makeBike() {
     // ペダル出力(スピードが出やすいよう強め)
     let drive = 0;
     if (ctl.pedal > 0) {
-      const sprint = ctl.sprint && s.stamina > 0.02;
+      // 使い切ったら、Shiftを離すかスタミナが3割戻るまでダッシュ禁止(しきい値でON/OFFがちらつくのを防ぐ)
+      if (s.stamina <= 0.02) s.sprintLock = true;
+      else if (!ctl.sprint || s.stamina > 0.3) s.sprintLock = false;
+      const sprint = ctl.sprint && !s.sprintLock;
       const pf = 0.55 + 0.45 * Math.sqrt(Math.max(s.stamina, 0));
       s.sprinting = sprint;
       const P = (sprint ? 1050 : 330) * pf * ctl.pedal;                // ダッシュは出力を大きく(以前720)
