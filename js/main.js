@@ -60,7 +60,6 @@
   /* ---------- 入力 ---------- */
   const keys = {};
   const split = { on: false };
-  const touchKeys = {};
   const taps = [];                                 // このフレームで押された瞬間のキー(バースピン等)
   addEventListener('keydown', e => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
@@ -80,25 +79,39 @@
   });
   addEventListener('keyup', e => { keys[e.code] = false; });
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (game.state === 'play') pause(true); });
-  document.querySelectorAll('#touch button').forEach(b => {
-    const k = b.dataset.k;
-    const on = e => { e.preventDefault(); touchKeys[k] = true; b.classList.add('on'); Sound.start(); };
-    const off = e => { e.preventDefault(); touchKeys[k] = false; b.classList.remove('on'); };
-    b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('pointerleave', off);
+  // 画面のボタンはキーボードと同じキーを押したことにする(空中の回転・ポーズもそのまま効く)
+  const TOUCH_CODE = { left: 'ArrowLeft', right: 'ArrowRight', pedal: 'ArrowUp', brake: 'ArrowDown', sprint: 'ShiftLeft', hop: 'Space' };
+  function pressKey(code, down) {
+    if (down) { if (!keys[code]) taps.push(code); keys[code] = true; } else keys[code] = false;
+  }
+  document.querySelectorAll('#touch button[data-k]').forEach(b => {
+    const code = TOUCH_CODE[b.dataset.k];
+    const on = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} pressKey(code, true); b.classList.add('on'); Sound.start(); };
+    const off = e => { e.preventDefault(); pressKey(code, false); b.classList.remove('on'); };
+    b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off);
   });
-  if ('ontouchstart' in window) document.body.classList.add('touch');
+  document.querySelectorAll('#tutil button').forEach(b => {
+    b.addEventListener('pointerdown', e => {
+      e.preventDefault(); Sound.start();
+      const code = b.dataset.u === 'pause' ? 'KeyP' : 'KeyR';
+      dispatchEvent(new KeyboardEvent('keydown', { code })); dispatchEvent(new KeyboardEvent('keyup', { code }));
+    });
+  });
+  // 指だけで操作する端末(マウスやトラックパッドが主ではない)のときだけボタンを出す。#touch を付けると強制表示
+  const fingerOnly = matchMedia('(hover: none) and (pointer: coarse)').matches || /[#&]touch\b/.test(location.hash);
+  if (fingerOnly) document.body.classList.add('touch');
 
   const ctl = { steer: 0, pedal: 0, sprint: false, brake: 0, rearBrake: 0, hop: false, pitch: 0, spin: 0 };
   function readInput() {
-    const k = keys, t = touchKeys;
+    const k = keys;
     const sp = split.on;
-    const l = k.KeyA || (!sp && k.ArrowLeft) || t.left, r = k.KeyD || (!sp && k.ArrowRight) || t.right;
+    const l = k.KeyA || (!sp && k.ArrowLeft), r = k.KeyD || (!sp && k.ArrowRight);
     ctl.steer = (r ? 1 : 0) - (l ? 1 : 0);
-    ctl.pedal = (k.KeyW || (!sp && k.ArrowUp) || t.pedal) ? 1 : 0;
+    ctl.pedal = (k.KeyW || (!sp && k.ArrowUp) ) ? 1 : 0;
     ctl.sprint = !!(k.ShiftLeft || (!sp && k.ShiftRight));
-    ctl.brake = (k.KeyS || (!sp && k.ArrowDown) || t.brake) ? 1 : 0;
+    ctl.brake = (k.KeyS || (!sp && k.ArrowDown) ) ? 1 : 0;
     ctl.rearBrake = 0;
-    ctl.hop = !!(k.Space || t.hop);
+    ctl.hop = !!k.Space;
     ctl.pitch = (k.KeyQ ? 1 : 0) - (k.KeyE ? 1 : 0);   // 地面: 前輪/後輪を上げる ・ 空中: 宙返り
     ctl.spin = 0;
   }

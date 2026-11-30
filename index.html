@@ -111,12 +111,19 @@
   .best{display:flex;gap:var(--sp-4);color:var(--muted);font-size:var(--fs-sm);margin-bottom:var(--sp-4);font-family:var(--font-mono)}
   .best b{color:var(--accent);font-weight:700}
   #loading{position:fixed;inset:0;z-index:11;display:none;align-items:center;justify-content:center;background:var(--bg);color:var(--muted)}
-  #touch{position:fixed;inset:auto 0 0 0;z-index:6;display:none;justify-content:space-between;padding:0 var(--sp-4) calc(var(--sp-4) + var(--safe-b));pointer-events:none}
+  #touch{position:fixed;inset:auto 0 0 0;z-index:6;display:none;justify-content:space-between;align-items:flex-end;padding:0 calc(var(--sp-4) + env(safe-area-inset-right,0px)) calc(var(--sp-4) + var(--safe-b)) calc(var(--sp-4) + env(safe-area-inset-left,0px));pointer-events:none}
   #touch .grp{display:flex;gap:var(--sp-3);pointer-events:auto;align-items:flex-end}
-  #touch button{width:74px;height:74px;border-radius:50%;padding:0;font-weight:700;background:color-mix(in srgb,var(--bg) 55%,transparent);color:var(--text);border:1px solid color-mix(in srgb,var(--text) 25%,transparent);backdrop-filter:blur(6px)}
+  #touch .grp.r{display:grid;grid-template-columns:repeat(2,68px);grid-auto-rows:68px;gap:var(--sp-2)}
+  #touch button{width:68px;height:68px;border-radius:50%;padding:0;font-size:var(--fs-sm);font-weight:700;touch-action:none;background:color-mix(in srgb,var(--bg) 55%,transparent);color:var(--text);border:1px solid color-mix(in srgb,var(--text) 25%,transparent);backdrop-filter:blur(6px)}
+  #touch .grp:first-child button{width:80px;height:80px;font-size:var(--fs-xl)}
+  #touch button.big{background:color-mix(in srgb,var(--primary) 45%,transparent)}
   #touch button.on{background:var(--primary);color:var(--on-primary)}
+  #tutil{position:fixed;z-index:6;top:calc(132px + var(--safe-t));right:var(--sp-4);display:none;gap:var(--sp-2)}
+  #tutil button{width:44px;height:44px;border-radius:50%;padding:0;font-size:var(--fs-lg);background:color-mix(in srgb,var(--bg) 55%,transparent);color:var(--text);border:1px solid color-mix(in srgb,var(--text) 25%,transparent);touch-action:none}
   body.touch #touch{display:flex}
-  body.touch #bottom{bottom:calc(110px + var(--safe-b))}
+  body.touch #tutil{display:flex}
+  body.touch .keys{display:none}
+  body.touch #bottom{bottom:calc(172px + var(--safe-b))}
   .corner{right:calc(var(--sp-4) + env(safe-area-inset-right,0px));bottom:calc(var(--sp-4) + var(--safe-b));pointer-events:none;color:var(--muted);font-size:var(--fs-xs);text-align:right;line-height:1.7;opacity:.85}
   body.touch .corner{display:none}
   @media (max-width:1100px){.corner{display:none}}
@@ -238,20 +245,21 @@
 </div>
 <div id="loading">コースを作っています…</div>
 
+<div id="tutil"><button data-u="pause" aria-label="一時停止">⏸</button><button data-u="reset" aria-label="やり直し">↺</button></div>
 <div id="touch">
-  <div class="grp"><button data-k="left">◀</button><button data-k="right">▶</button></div>
-  <div class="grp"><button data-k="brake">ブレーキ</button><button data-k="hop">ジャンプ</button><button data-k="pedal" style="width:92px;height:92px">こぐ</button></div>
+  <div class="grp"><button data-k="left" aria-label="左">◀</button><button data-k="right" aria-label="右">▶</button></div>
+  <div class="grp r"><button data-k="sprint">ダッシュ</button><button data-k="hop">ジャンプ</button><button data-k="brake">ブレーキ</button><button data-k="pedal" class="big">こぐ</button></div>
 </div>
 
 <script src="js/vendor/three.min.js"></script>
-<script src="js/world.js?v=29"></script>
-<script src="js/bike.js?v=29"></script>
-<script src="js/model.js?v=29"></script>
-<script src="js/tricks.js?v=29"></script>
+<script src="js/world.js?v=33"></script>
+<script src="js/bike.js?v=33"></script>
+<script src="js/model.js?v=33"></script>
+<script src="js/tricks.js?v=33"></script>
 <script src="js/vendor/peerjs.min.js"></script>
 <script src="js/turn-config.js"></script>
-<script src="js/audio.js?v=29"></script>
-<script src="js/net.js?v=29"></script>
-<script src="js/main.js?v=29"></script>
+<script src="js/audio.js?v=33"></script>
+<script src="js/net.js?v=33"></script>
+<script src="js/main.js?v=33"></script>
 </body>
 </html>
