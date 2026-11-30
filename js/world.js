@@ -443,22 +443,26 @@ const World = (function () {
   }
   function setRadius(r) { radius = r; }
   // 毎フレーム呼ぶ。budget=このフレームで作る最大チャンク数
-  function update(px, pz, budget) {
-    if (ceiling) { ceiling.position.set(px, -IN_SLOPE * (-pz) + IN_CEIL, pz); ceiling.material.map.offset.set(px / 8, -pz / 8); }
-    const pcx = Math.floor(px / CS), pcz = Math.floor(pz / CS);
-    const need = [];
+  function placeCeiling(px, pz) { if (ceiling) { ceiling.position.set(px, -IN_SLOPE * (-pz) + IN_CEIL, pz); ceiling.material.map.offset.set(px / 8, -pz / 8); } }
+  // 毎フレーム呼ぶ。budget=このフレームで作る最大チャンク数。x2,z2 を渡すと2か所(画面分割の2人目)の周りも読み込む
+  function update(px, pz, budget, x2, z2) {
+    placeCeiling(px, pz);
+    const cs = [[Math.floor(px / CS), Math.floor(pz / CS)]];
+    if (x2 !== undefined) cs.push([Math.floor(x2 / CS), Math.floor(z2 / CS)]);
+    const need = [], seen = new Set();
     const R = radius;
-    for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
+    for (const [pcx, pcz] of cs) for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
       const d = Math.hypot(dx, dz);
       if (d > R + 0.3) continue;
-      need.push({ cx: pcx + dx, cz: pcz + dz, d });
+      const key = (pcx + dx) + ',' + (pcz + dz);
+      if (seen.has(key)) { const e = need.find(n => n.key === key); if (d < e.d) e.d = d; continue; }
+      seen.add(key); need.push({ cx: pcx + dx, cz: pcz + dz, d, key });
     }
     need.sort((a, b) => a.d - b.d);
     let made = 0;
     for (const nd of need) {
-      const key = nd.cx + ',' + nd.cz;
       const want = lodFor(nd.d);
-      const c = chunks.get(key);
+      const c = chunks.get(nd.key);
       if (!c) { if (made >= budget) continue; makeChunk(nd.cx, nd.cz, want); made++; }
       else if (c.lod !== want && made < budget) {      // 距離が変わったので作り直し
         c.mesh.geometry.dispose();
@@ -467,7 +471,9 @@ const World = (function () {
       }
     }
     for (const c of Array.from(chunks.values())) {
-      if (Math.hypot(c.cx - pcx, c.cz - pcz) > R + 1.6) disposeChunk(c);
+      let near = false;
+      for (const [pcx, pcz] of cs) if (Math.hypot(c.cx - pcx, c.cz - pcz) <= R + 1.6) { near = true; break; }
+      if (!near) disposeChunk(c);
     }
     return made;
   }
@@ -488,7 +494,7 @@ const World = (function () {
   }
 
   return {
-    CS, init, clear, setSeed, update, loadAround, setRadius, height, normal, pathX, pathSlope, offTrail,
+    CS, init, clear, setSeed, update, placeCeiling, loadAround, setRadius, height, normal, pathX, pathSlope, offTrail,
     obstaclesNear, noise, sstep, get mode() { return mode; }, get seed() { return seed; }, get chunkCount() { return chunks.size; },
   };
 })();

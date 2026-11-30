@@ -8,7 +8,7 @@
    - 空中では角運動量が保存される。前後の体重移動で回転を操作する
    座標: 車体の前=-z, 右=+x, 上=+y
    ===================================================================== */
-const Bike = (function () {
+function makeBike() {
   const V = THREE.Vector3, Q = THREE.Quaternion;
   const M = 88, G = 9.81, RW = 0.35;
   const IX = 30, IY = 14, IZ = 12;                  // ピッチ / ヨー / ロール の慣性
@@ -427,4 +427,5 @@ const Bike = (function () {
   }
 
   return { s, reset, step, crash, boost, addTurn, NOCTL, RW, AXLE_Y, AXLE_Z, HULL };
-})();
+}
+const Bike = makeBike();

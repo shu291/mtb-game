@@ -91,6 +91,15 @@
   #bigcount{left:0;right:0;top:30%;text-align:center;font-family:var(--font-heading);font-size:clamp(64px,16vw,170px);font-weight:800;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.7);opacity:0;transition:opacity .2s}
   .rr{display:flex;gap:var(--sp-3);align-items:center;padding:8px 10px;border-radius:var(--r-sm)}.rr.me{background:var(--primary-soft);color:var(--accent);font-weight:700}
   .rr .n{flex:1;display:flex;gap:8px;align-items:center}.rr .n i{width:10px;height:10px;border-radius:50%}.rr .d{font-family:var(--font-mono)}.rr>span:first-child{width:44px;text-align:center;font-size:20px}
+  .split .hud:not(.keep){display:none!important}
+  #spdiv{left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#000;display:none;z-index:6}
+  .split #spdiv{display:block}
+  .sph{top:calc(56px + var(--safe-t));font-size:var(--fs-lg);font-family:var(--font-mono);padding:6px 12px;border-radius:var(--r-sm);background:color-mix(in srgb,var(--bg) 62%,transparent);display:none}
+  .split .sph{display:block}.sph em{font-style:normal;font-weight:800;margin-right:10px;color:var(--accent)}.sph small{font-size:var(--fs-xs);color:var(--muted)}.sph b{color:var(--accent)}
+  #sph1{left:var(--sp-3)}#sph2{left:calc(50% + var(--sp-3))}
+  .spt{bottom:18%;width:50%;text-align:center;color:var(--accent);font-size:20px;line-height:1.3;text-shadow:0 2px 10px rgba(0,0,0,.7);opacity:0;transition:opacity .25s;display:none}
+  .split .spt{display:block}.spt.show{opacity:1}.spt small{display:block;font-size:var(--fs-sm);color:#fff}
+  #spt1{left:0}#spt2{left:50%}
   .opts{display:flex;gap:var(--sp-3);flex-wrap:wrap;align-items:end;margin-bottom:var(--sp-4)}
   .opts label{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-xs);color:var(--muted)}
   .opts select,.opts input{background:var(--surface-2);color:var(--text);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;font:inherit;font-size:var(--fs);min-height:44px}
@@ -129,8 +138,11 @@
   <div id="slope">平坦</div>
 </div>
 <div class="hud panel" id="netboard"></div>
-<div class="hud" id="matchbar"></div>
-<div class="hud" id="bigcount"></div>
+<div class="hud keep" id="matchbar"></div>
+<div class="hud keep" id="bigcount"></div>
+<div class="hud keep" id="spdiv"></div>
+<div class="hud keep sph" id="sph1"></div><div class="hud keep sph" id="sph2"></div>
+<div class="hud keep spt" id="spt1"></div><div class="hud keep spt" id="spt2"></div>
 <div class="hud panel" id="bottom">
   <div class="row"><span>スタミナ（W ペダル / Shift ダッシュ）</span><span id="stamtxt">100%</span></div>
   <div class="bar"><i id="stam"></i></div>
@@ -180,6 +192,11 @@
       <div style="margin-top:var(--sp-2);color:var(--muted);font-size:var(--fs-xs);line-height:1.6">ひとりでも押せる（タイムアタック／ハイスコア挑戦）。<br><b>レース</b>: 同じ新コースを3・2・1でスタート。先にゴール（山1000m／パーク・室内760m）。ころぶ・やり直しは1回+3秒。技のブーストで差をつけろ。<br><b>トリックバトル</b>: 90秒で技の点が高い人が勝ち。ころぶと持ち点が15%へる。大技は相手の画面にも流れる。</div>
       <div class="nrow" id="roomRow" style="display:none"><span>部屋コード</span><span id="roomBig"></span><button id="netCopy">リンクをコピー</button></div>
     </div>
+    <div class="netbox">
+      <h3>1台のパソコンで2人（画面分割）</h3>
+      <div class="nrow"><button class="go" id="splitRace">レース</button><button class="go" id="splitTrick">トリックバトル</button><button id="splitFree">フリー走行</button></div>
+      <div style="margin-top:var(--sp-2);color:var(--muted);font-size:var(--fs-xs);line-height:1.7"><b>1P</b>（左画面）: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ・ <kbd>左Shift</kbd> ダッシュ／ポーズ ・ <kbd>Space</kbd> ジャンプ／ポーズ<br><b>2P</b>（右画面）: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> ・ <kbd>右Shift</kbd> ダッシュ／ポーズ ・ <kbd>Enter</kbd> ジャンプ／ポーズ ・ <kbd>Backspace</kbd> やり直し<br>ルールはオンライン対決と同じ（上のコース選択が使われる）。1Pのやり直しは <kbd>R</kbd>。</div>
+    </div>
     <div class="opts">
       <label>コース<select id="mode"><option value="trail" selected>マウンテン（山道）</option><option value="park">パーク（ジャンプ台）</option><option value="indoor">室内パーク（体育館）</option></select></label>
       <label>コースのタネ（同じ数字＝同じコース）<input id="seedIn" inputmode="numeric" placeholder="ランダム"></label>
@@ -223,13 +240,13 @@
 </div>
 
 <script src="js/vendor/three.min.js"></script>
-<script src="js/world.js?v=18"></script>
-<script src="js/bike.js?v=18"></script>
-<script src="js/model.js?v=18"></script>
-<script src="js/tricks.js?v=18"></script>
+<script src="js/world.js?v=21"></script>
+<script src="js/bike.js?v=21"></script>
+<script src="js/model.js?v=21"></script>
+<script src="js/tricks.js?v=21"></script>
 <script src="js/vendor/peerjs.min.js"></script>
-<script src="js/audio.js?v=18"></script>
-<script src="js/net.js?v=18"></script>
-<script src="js/main.js?v=18"></script>
+<script src="js/audio.js?v=21"></script>
+<script src="js/net.js?v=21"></script>
+<script src="js/main.js?v=21"></script>
 </body>
 </html>

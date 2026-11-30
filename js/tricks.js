@@ -5,7 +5,7 @@
    - 同時に決めた数が増えるほど倍率UP。着地が決まったら得点になり、スピードも乗る
    - 地上技(ウィリー/ストッピー/ドリフトなど)・ボーナス・コンボ名も図鑑に登録
    ===================================================================== */
-const Tricks = (function () {
+function makeTricks(Bike) {
   const TAU = Math.PI * 2;
   const REG = [];
   const byId = {};
@@ -285,4 +285,5 @@ const Tricks = (function () {
   const discovered = () => Object.keys(dex).filter(k => byId[k]).length;
 
   return { REG, byId, pose, live, update, land, noteHop, discover, discovered, resetAir, clearPose, takeHint, dex: () => dex, total: () => REG.length, POSES };
-})();
+}
+const Tricks = makeTricks(Bike);

@@ -59,6 +59,7 @@
 
   /* ---------- 入力 ---------- */
   const keys = {};
+  const split = { on: false };
   const touchKeys = {};
   const taps = [];                                 // このフレームで押された瞬間のキー(バースピン等)
   addEventListener('keydown', e => {
@@ -90,11 +91,12 @@
   const ctl = { steer: 0, pedal: 0, sprint: false, brake: 0, rearBrake: 0, hop: false, pitch: 0, spin: 0 };
   function readInput() {
     const k = keys, t = touchKeys;
-    const l = k.KeyA || k.ArrowLeft || t.left, r = k.KeyD || k.ArrowRight || t.right;
+    const sp = split.on;
+    const l = k.KeyA || (!sp && k.ArrowLeft) || t.left, r = k.KeyD || (!sp && k.ArrowRight) || t.right;
     ctl.steer = (r ? 1 : 0) - (l ? 1 : 0);
-    ctl.pedal = (k.KeyW || k.ArrowUp || t.pedal) ? 1 : 0;
-    ctl.sprint = !!(k.ShiftLeft || k.ShiftRight);
-    ctl.brake = (k.KeyS || k.ArrowDown || t.brake) ? 1 : 0;
+    ctl.pedal = (k.KeyW || (!sp && k.ArrowUp) || t.pedal) ? 1 : 0;
+    ctl.sprint = !!(k.ShiftLeft || (!sp && k.ShiftRight));
+    ctl.brake = (k.KeyS || (!sp && k.ArrowDown) || t.brake) ? 1 : 0;
     ctl.rearBrake = 0;
     ctl.hop = !!(k.Space || t.hop);
     ctl.pitch = (k.KeyQ ? 1 : 0) - (k.KeyE ? 1 : 0);   // 地面: 前輪/後輪を上げる ・ 空中: 宙返り
@@ -114,6 +116,7 @@
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr));
     renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    if (split.on) World.setRadius(Math.min(q.radius, 3));
   }
   addEventListener('resize', resize);
 
@@ -154,7 +157,7 @@
     $('menu').classList.add('hidden');
     Sound.start();
     setTimeout(() => {
-      newCourse(seed, mode, opts ? opts.off : 0, opts ? 0 : 3);
+      newCourse(seed, mode, split.on ? -0.8 : (opts ? opts.off : 0), opts ? 0 : 3);
       Bike.s.assist = parseFloat($('assist').value) || 1;
       applyQuality($('quality').value);
       if (mode === 'indoor') { scene.fog.near = 30; scene.fog.far = 190; }
@@ -162,6 +165,7 @@
       $('loading').style.display = 'none';
       game.state = 'play';
       for (const k in keys) keys[k] = false;
+      if (split.on) p2Reset(opts ? 0 : 0);
       if (opts) setupGate(mode);
       else msg((mode === 'park' ? 'パーク ' : mode === 'indoor' ? '室内パーク ' : 'コース ') + seed + '（' + preset.name + '）  Wでこぎ出そう', 3200);
       last = performance.now();
@@ -172,6 +176,7 @@
     else { game.state = 'play'; $('pause').classList.add('hidden'); last = performance.now(); }
   }
   function toMenu() {
+    setSplit(false);
     saveBest(); match.phase = 'idle'; clearGate(); $('matchbar').style.display = 'none'; $('result').classList.add('hidden'); $('bigcount').style.opacity = 0;
     game.state = 'menu'; $('pause').classList.add('hidden'); $('menu').classList.remove('hidden');
     $('bestDist').textContent = Math.floor(game.best.dist); $('bestScore').textContent = Math.floor(game.best.score);
@@ -189,6 +194,7 @@
   let toastT = 0, msgT = 0;
   function toast(html, ms) {
     const el = $('toast'); el.innerHTML = html; el.classList.add('show'); toastT = (ms || 1800) / 1000;
+    if (split.on) halfToast(1, html, ms);
   }
   function msg(t, ms) { const el = $('cursormsg'); el.textContent = t; el.classList.add('show'); msgT = (ms || 1800) / 1000; }
 
@@ -481,14 +487,14 @@
       return;
     }
     if (game.state === 'play') playFrame(dt);
-    renderer.render(scene, camera);
+    if (split.on && game.state !== 'menu' && P2.bike) renderSplit(); else renderer.render(scene, camera);
   }
   // 1フレーム分のゲーム進行(テストからも呼べる)
   function playFrame(dt) {
     game.time += dt;
     simulate(dt);
     const s = Bike.s;
-    Tricks.update(dt, s, match.phase === 'count' ? {} : keys, taps);
+    Tricks.update(dt, s, match.phase === 'count' ? {} : (split.on ? { KeyW: keys.KeyW, KeyS: keys.KeyS, KeyA: keys.KeyA, KeyD: keys.KeyD, ShiftLeft: keys.ShiftLeft, Space: keys.Space } : keys), taps);
     taps.length = 0;
     const hint = Tricks.takeHint(); if (hint) msg(hint, 900);
     handleEvents();
@@ -498,7 +504,7 @@
     updatePending(dt);
     groundTricks(dt, s);
     updateLive(dt, s);
-    World.update(s.pos.x, s.pos.z, 2);
+    if (split.on) { const s2 = P2.bike.s; World.update(s.pos.x, s.pos.z, 2, s2.pos.x, s2.pos.z); p2Frame(dt); } else World.update(s.pos.x, s.pos.z, 2);
     Model.update(s, dt, Tricks.pose);
     updateCamera(dt);
     Net.update(dt);
@@ -538,6 +544,7 @@
     scene.add(g); gate = g;
   }
   function beginMatch(m) {
+    if (!m.local) setSplit(false);
     match.type = m.type; match.phase = 'count'; match.t = 3.2; match.goal = m.goal; match.dur = m.dur; match.ids = m.ids.slice();
     match.fin = {}; match.names = {}; match.pen = 0; match.mine = null; match.firstFin = 0; match.rank = 0; match.total = m.ids.length;
     $('seedIn').value = m.seed; $('mode').value = m.mode;
@@ -548,9 +555,9 @@
   }
   function startMatch(type) {                                  // ホスト(またはソロ)だけが呼ぶ
     const mode = ['park', 'indoor'].includes($('mode').value) ? $('mode').value : 'trail';
-    const ids = Net.ids(); if (!ids.length) ids.push('me');
-    const m = { t: 'match', type, seed: Math.floor(Math.random() * 900000) + 1000, mode, goal: goalFor(mode), dur: 90, ids };
-    Net.send(m);
+    const ids = split.on ? ['me', 'p2'] : Net.ids(); if (!ids.length) ids.push('me');
+    const m = { local: split.on, t: 'match', type, seed: Math.floor(Math.random() * 900000) + 1000, mode, goal: goalFor(mode), dur: 90, ids };
+    if (!split.on) Net.send(m);
     beginMatch(m);
   }
   function finishMe() {
@@ -579,7 +586,7 @@
   }
   // 順位表(自分の順位も出す)
   function matchRows() {
-    const rows = boardRows.length ? boardRows.slice() : [{ id: myIdNow(), me: true, name: Net.myName || 'あなた', u: Math.max(0, -Bike.s.pos.z), score: game.trickScore, color: 0x2d6cdf }];
+    const rows = split.on ? splitRows() : boardRows.length ? boardRows.slice() : [{ id: myIdNow(), me: true, name: Net.myName || 'あなた', u: Math.max(0, -Bike.s.pos.z), score: game.trickScore, color: 0x2d6cdf }];
     for (const r of rows) {
       r.fin = match.fin[r.id]; if (r.me && match.mine) r.fin = match.mine.val;
       if (match.type === 'trick') r.val = r.me ? (match.mine ? match.mine.val : game.trickScore) : (r.fin !== undefined ? r.fin : r.score);
@@ -620,7 +627,7 @@
       return;
     }
     const el = game.time - match.t0;
-    const rk = match.total > 1 ? '　<b>' + match.rank + '位</b>/' + match.total : '';
+    const rk = split.on ? '' : match.total > 1 ? '　<b>' + match.rank + '位</b>/' + match.total : '';
     if (match.type === 'race') {
       const u = Math.max(0, -Bike.s.pos.z);
       if (!match.mine && u >= match.goal) finishMe();
@@ -632,14 +639,14 @@
       bar.innerHTML = '<b>トリックバトル</b>　残り ' + Math.ceil(left) + '秒　<b>' + fmt(match.mine ? match.mine.val : game.trickScore) + '</b>pt' + rk;
     }
     // 終了判定
-    if (match.mine) {
-      const present = Net.ids().filter(i => match.ids.includes(i));
+    if (match.mine || match.firstFin) {
+      const present = (split.on ? ['p2'] : Net.ids()).filter(i => match.ids.includes(i));
       if (!present.includes(myIdNow())) present.push(myIdNow());
       const all = present.every(i => match.fin[i] !== undefined);
       const wait = performance.now() - match.firstFin;
       if (all || (match.type === 'race' ? wait > 25000 : wait > 3500)) endMatch();
     }
-    if (el % 0.5 < dt) renderBoard();
+    if (el % 0.5 < dt || split.on) renderBoard();
   }
   function endMatch() {
     match.phase = 'done'; $('matchbar').style.display = 'none';
@@ -653,14 +660,161 @@
       if (better) { lsSet(key, match.mine.val); pbTxt = old === null ? '' : '　自己ベスト更新！'; }
       else pbTxt = '　自己ベスト ' + (isRace ? fmtT(old) : fmt(old) + 'pt');
     }
-    $('resTitle').textContent = rows.length < 2 ? (isRace ? 'ゴール！ ' + (match.mine ? fmtT(match.mine.val) : '') : 'タイムアップ！') : (meIdx === 0 ? '🏆 優勝！' : (meIdx + 1) + '位');
+    $('resTitle').textContent = split.on ? (rows.length > 1 && rows[0].fin === rows[1].fin ? 'ひきわけ！' : rows[0].name + ' の勝ち！') : rows.length < 2 ? (isRace ? 'ゴール！ ' + (match.mine ? fmtT(match.mine.val) : '') : 'タイムアップ！') : (meIdx === 0 ? '🏆 優勝！' : (meIdx + 1) + '位');
     $('resRows').innerHTML = rows.map((r, i) => '<div class="rr' + (r.me ? ' me' : '') + '"><span>' + medal(i) + '</span><span class="n"><i style="background:#' + r.color.toString(16).padStart(6, '0') + '"></i>' + r.name.replace(/[<>&]/g, '') + '</span><span class="d">' +
       (isRace ? (r.fin !== undefined ? fmtT(r.fin) : 'リタイア ' + Math.round(r.u) + 'm') : fmt(r.val) + ' pt') + '</span></div>').join('');
     $('resNote').textContent = (isRace ? 'ころび・リスタートは1回+3秒。' : 'ころぶと持ち点が15%へる。') + pbTxt;
-    $('resAgain').style.display = (Net.active && !Net.isHost) ? 'none' : '';
-    $('resWait').style.display = (Net.active && !Net.isHost) ? '' : 'none';
+    $('resAgain').style.display = (!split.on && Net.active && !Net.isHost) ? 'none' : '';
+    $('resWait').style.display = (!split.on && Net.active && !Net.isHost) ? '' : 'none';
     $('result').classList.remove('hidden');
     $('bigcount').style.opacity = 0;
+  }
+
+
+  /* ---------- 1台で2人(画面分割) ----------
+     P1 = WASD + 左Shift + Space ／ P2 = ↑↓←→ + 右Shift + Enter。左右に画面を分けて、それぞれのバイク・カメラ・技。
+     P1は通常のゲーム処理、P2は軽量版(地上技の得点とラグドールは省略)。対決のルールは同じものを使う。 */
+  const P2 = { bike: null, tricks: null, model: null, camera: null, cam: { yaw: 0, y: 0, ly: 0, init: false, dist: 4.4, fov: 66 }, acc: 0,
+    ctl: { steer: 0, pedal: 0, sprint: false, brake: 0, rearBrake: 0, hop: false, pitch: 0, spin: 0 },
+    score: 0, pending: [], chain: 0, lastBank: -99, maxU: 0, pen: 0, crashT: 0, time: 0, hud: 0 };
+  function p2Init() {
+    if (P2.bike) return;
+    P2.bike = makeBike(); P2.tricks = makeTricks(P2.bike); P2.model = makeModel(0xe53935, 0x2d6cdf);
+    P2.model.addTo(scene);
+    P2.camera = new THREE.PerspectiveCamera(66, 1, 0.1, 1100);
+  }
+  function setSplit(on) {
+    if (on === split.on) return;
+    split.on = on; document.body.classList.toggle('split', on);
+    if (on) { p2Init(); P2.model.root.visible = true; Net.leave(true); } else if (P2.model) P2.model.root.visible = false;
+    resize();
+  }
+  function p2Reset() {
+    p2Init();
+    const x0 = World.pathX(0) + 0.8;
+    P2.bike.reset(x0, 0, 0, match.phase === 'count' ? 0 : 3); P2.bike.s.assist = Bike.s.assist;
+    P2.tricks.resetAir(); P2.tricks.clearPose();
+    P2.cam.init = false; P2.score = 0; P2.pending.length = 0; P2.chain = 0; P2.lastBank = -99; P2.maxU = 0; P2.pen = 0; P2.crashT = 0; P2.time = 0;
+    P2.model.update(P2.bike.s, 0, P2.tricks.pose);
+  }
+  function splitRows() {
+    const s1 = Bike.s, s2 = P2.bike.s;
+    return [
+      { id: 'me', me: true, name: 'P1', u: Math.max(0, -s1.pos.z), score: game.trickScore, color: 0x2d6cdf },
+      { id: 'p2', me: false, name: 'P2', u: Math.max(0, -s2.pos.z), score: P2.score, color: 0xe53935 },
+    ];
+  }
+  function halfToast(n, html, ms) {
+    const e = $('spt' + n); e.innerHTML = html; e.classList.add('show');
+    clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('show'), ms || 1800);
+  }
+  function p2Crash(ev) {
+    P2.pending.length = 0; P2.chain = 0; P2.tricks.resetAir(); P2.tricks.clearPose(); P2.crashT = 0;
+    if (match.phase === 'run' && !match.fin.p2) {
+      if (match.type === 'race') { P2.pen += 3; halfToast(2, '<span style="color:var(--danger)">ころんだ！ +3秒</span>', 1500); }
+      else { const lost = Math.round(P2.score * 0.15); P2.score -= lost; halfToast(2, '<span style="color:var(--danger)">ころんだ！ -' + fmt(lost) + '点</span>', 1500); }
+    } else halfToast(2, '<span style="color:var(--danger)">失敗…</span>', 1000);
+  }
+  function p2Respawn() {
+    const s = P2.bike.s, u = Math.max(0, -s.pos.z - 10);
+    P2.bike.reset(World.pathX(u) + 0.8, -u, -Math.atan(World.pathSlope(u)), 4);
+    P2.tricks.resetAir(); P2.tricks.clearPose(); P2.pending.length = 0; P2.chain = 0; P2.cam.init = false; P2.crashT = 0;
+  }
+  function p2Frame(dt) {
+    const k = keys, c = P2.ctl, B = P2.bike, s = B.s;
+    P2.time += dt;
+    c.steer = (k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0); c.pedal = k.ArrowUp ? 1 : 0; c.sprint = !!k.ShiftRight; c.brake = k.ArrowDown ? 1 : 0;
+    c.hop = !!k.Enter; c.pitch = 0; c.spin = 0;
+    if (match.phase === 'count') { c.steer = 0; c.pedal = 0; c.sprint = false; c.brake = 1; c.hop = false; }
+    P2.acc += dt; let n = 0;
+    while (P2.acc >= DT && n < 12) { B.step(DT, c); P2.acc -= DT; n++; }
+    if (n === 12) P2.acc = 0;
+    P2.tricks.update(dt, s, match.phase === 'count' ? {} : { ArrowUp: k.ArrowUp, ArrowDown: k.ArrowDown, ArrowLeft: k.ArrowLeft, ArrowRight: k.ArrowRight, ShiftLeft: k.ShiftRight, Space: k.Enter }, []);
+    for (const ev of s.events) {
+      if (ev.type === 'land') {
+        const res = P2.tricks.land(ev, s);
+        if (res && !s.crashed && ev.impact < 10.5) { res.t = 0.6; P2.pending.push(res); }
+      } else if (ev.type === 'hop') P2.tricks.noteHop();
+      else if (ev.type === 'crash') p2Crash(ev);
+    }
+    s.events.length = 0;
+    if (k.Backspace && !P2._bs) { P2._bs = true; if (match.phase === 'run' && match.type === 'race' && !match.fin.p2) P2.pen += 3; p2Respawn(); } if (!k.Backspace) P2._bs = false;
+    if (s.crashed) { P2.crashT += dt; if (P2.crashT > 2.3) p2Respawn(); }
+    P2.maxU = Math.max(P2.maxU, -s.pos.z);
+    for (let i = P2.pending.length - 1; i >= 0; i--) {
+      const p = P2.pending[i]; p.t -= dt;
+      if (p.t <= 0) {
+        P2.pending.splice(i, 1);
+        P2.chain = (P2.time - P2.lastBank < 6) ? P2.chain + 1 : 1; P2.lastBank = P2.time;
+        const cm = Math.min(2.5, 1 + 0.25 * (P2.chain - 1)), pts = Math.round(p.pts * cm);
+        P2.score += pts;
+        halfToast(2, p.names.concat(p.extras).join(' + ') + '<small>+' + fmt(pts) + (p.count > 1 ? '　倍率 ×' + p.mult.toFixed(1) : '') + '</small>', 2400);
+        B.boost(clamp(pts / 900, 0.4, 4.0), 0.25);
+      }
+    }
+    P2.model.update(s, dt, P2.tricks.pose);
+    // 対決の終了判定(P2)
+    if (!match.fin.p2 && (match.phase === 'run' || match.phase === 'fin')) {
+      const el = game.time - match.t0;
+      if (match.type === 'race' && -s.pos.z >= match.goal) { match.fin.p2 = el + P2.pen; }
+      else if (match.type === 'trick' && el >= match.dur) { match.fin.p2 = P2.score; }
+      if (match.fin.p2 !== undefined) { match.names.p2 = 'P2'; if (!match.firstFin) match.firstFin = performance.now(); halfToast(2, match.type === 'race' ? 'ゴール！ ' + fmtT(match.fin.p2) : 'タイムアップ！', 2500); }
+    }
+    // カメラ
+    splitCamera(P2.cam, P2.camera, s, dt);
+    // 画面の数字(10Hz)
+    P2.hud -= dt;
+    if (P2.hud <= 0) { P2.hud = 0.1; updateHalfHud(); }
+  }
+  function splitCamera(cm, cam, s, dt) {
+    const hv = Math.hypot(s.vel.x, s.vel.z);
+    _f.set(0, 0, -1).applyQuaternion(s.q);
+    const tYaw = (hv > 2.5 && !s.crashed && s.vlongBody > -0.5) ? Math.atan2(-s.vel.x, -s.vel.z) : Math.atan2(-_f.x, -_f.z);
+    if (!cm.init) { cm.yaw = tYaw; cm.y = s.pos.y; cm.ly = s.pos.y; cm.init = true; }
+    cm.yaw += angDiff(cm.yaw, tYaw) * (1 - Math.exp(-(s.crashed ? 1.2 : 3.6) * dt));
+    cm.y += (s.pos.y - cm.y) * (1 - Math.exp(-6 * dt)); cm.ly += (s.pos.y - cm.ly) * (1 - Math.exp(-9 * dt));
+    const fx = -Math.sin(cm.yaw), fz = -Math.cos(cm.yaw);
+    const dist = cm.dist + clamp(s.speed, 0, 22) * 0.06 + (s.crashed ? 2.5 : 0);
+    let cy = cm.y + 1.55 + (s.crashed ? 0.9 : 0);
+    const cx = s.pos.x - fx * dist, cz = s.pos.z - fz * dist;
+    const gh = World.height(cx, cz) + 0.7; if (cy < gh) cy = gh;
+    cam.position.set(cx, cy, cz); cam.up.set(0, 1, 0);
+    cam.lookAt(s.pos.x + fx * 3.5, cm.ly + 0.65, s.pos.z + fz * 3.5);
+    const tf = 66 + clamp(s.speed, 0, 24) * 1.1; cm.fov += (tf - cm.fov) * (1 - Math.exp(-3 * dt));
+    if (Math.abs(cam.fov - cm.fov) > 0.05) cam.fov = cm.fov;
+  }
+  function updateHalfHud() {
+    const s1 = Bike.s, s2 = P2.bike.s;
+    const part = (n, s, score, pen, fin, u) => {
+      let t = Math.round(s.speed * 3.6) + '<small>km/h</small>';
+      if (match.type === 'race' && match.phase !== 'idle') t += '　' + (fin !== undefined ? 'ゴール ' + fmtT(fin) : '残り ' + Math.max(0, Math.round(match.goal - u)) + 'm' + (pen ? ' <small style="color:var(--danger)">+' + pen + '秒</small>' : ''));
+      else if (match.type === 'trick' && match.phase !== 'idle') t += '　<b>' + fmt(fin !== undefined ? fin : score) + '</b>pt';
+      else t += '　' + Math.floor(u) + 'm　<b>' + fmt(score) + '</b>pt';
+      $('sph' + n).innerHTML = '<em>P' + n + '</em>' + t;
+    };
+    part(1, s1, split.on && match.type === 'trick' ? game.trickScore : totalScore(), match.pen, match.mine ? match.mine.val : undefined, Math.max(0, -s1.pos.z));
+    part(2, s2, P2.score, P2.pen, match.fin.p2, Math.max(0, -s2.pos.z));
+  }
+  // 左右2枚に描き分ける
+  function setView(s, cam) {
+    sky.position.copy(cam.position);
+    const d = sun.userData.dir;
+    sun.position.set(s.pos.x + d.x * 150, s.pos.y + d.y * 150, s.pos.z + d.z * 150);
+    sun.target.position.copy(s.pos); sun.target.updateMatrixWorld();
+    World.placeCeiling(s.pos.x, s.pos.z);
+  }
+  function renderSplit() {
+    const W = innerWidth, H = innerHeight, hw = Math.floor(W / 2);
+    renderer.setScissorTest(true);
+    renderer.setViewport(0, 0, hw, H); renderer.setScissor(0, 0, hw, H);
+    camera.aspect = hw / H; camera.updateProjectionMatrix(); setView(Bike.s, camera); renderer.render(scene, camera);
+    renderer.setViewport(hw, 0, W - hw, H); renderer.setScissor(hw, 0, W - hw, H);
+    P2.camera.aspect = (W - hw) / H; P2.camera.updateProjectionMatrix(); setView(P2.bike.s, P2.camera); renderer.render(scene, P2.camera);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
+  }
+  function startSplit(type) {
+    if (!type) { setSplit(true); game.fpv = false; match.phase = 'idle'; clearGate(); $('matchbar').style.display = 'none'; startGame(); return; }
+    setSplit(true); game.fpv = false; startMatch(type);
   }
 
   /* ---------- オンライン ---------- */
@@ -696,6 +850,9 @@
     const url = location.href.split('#')[0] + '#room=' + Net.room;
     (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => msg('リンクをコピーした', 1500), () => msg(url, 6000));
   });
+  $('splitFree').addEventListener('click', () => startSplit(null));
+  $('splitRace').addEventListener('click', () => startSplit('race'));
+  $('splitTrick').addEventListener('click', () => startSplit('trick'));
   $('matchRace').addEventListener('click', () => startMatch('race'));
   $('matchTrick').addEventListener('click', () => startMatch('trick'));
   $('resAgain').addEventListener('click', () => startMatch(match.type));
@@ -703,7 +860,7 @@
   { const rm = /room=([A-Za-z0-9]+)/.exec(location.hash); if (rm) { $('netCode').value = rm[1].toUpperCase(); $('netStatus').textContent = '友達の部屋のリンクから来たね。名前を入れて「参加」を押そう'; $('netStatus').className = 'ok'; } }
 
   /* ---------- 起動 ---------- */
-  $('startBtn').addEventListener('click', startGame);
+  $('startBtn').addEventListener('click', () => { setSplit(false); startGame(); });
   $('resumeBtn').addEventListener('click', () => pause(false));
   $('dexBtn').addEventListener('click', toggleDex);
   $('pauseDexBtn').addEventListener('click', toggleDex);
@@ -729,6 +886,6 @@
   window.G = {
     Bike, World, Model, Tricks, Net, game, ctl, keys, taps, cam, scene, camera, renderer, gt,
     sim(seconds, fn) { for (let t = 0; t < seconds; t += DT) { if (fn) fn(t); Bike.step(DT, ctl); } Bike.s.events.length = 0; },
-    start: startGame, playFrame, commitTrick, startMatch, match, beginMatch,
+    start: startGame, playFrame, commitTrick, startMatch, match, beginMatch, split, P2, startSplit,
   };
 })();
