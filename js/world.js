@@ -200,8 +200,9 @@ const World = (function () {
     const dx = x - px, ad = dx < 0 ? -dx : dx;
     const off = sstep(2.4, 7.5, ad);                 // 0=トレイル上 1=道の外
     const xs = px + dx * off;                        // 大きな起伏は道に沿って(横傾きを抑える)
-    let h = -0.09 * u;                               // 全体にやや急な下り坂(スピードが乗りやすい)
-    h += 7 * noise(xs * 0.0045 + 11.3, u * 0.0045);
+    const steep = mode === 'steep';                  // ダウンヒル: 山道をさらに急な斜面にする
+    let h = (steep ? -0.16 : -0.09) * u;              // 全体にやや急な下り坂(スピードが乗りやすい)
+    h += (steep ? 11 : 7) * noise(xs * 0.0045 + 11.3, u * 0.0045);
     h += 2 * noise(xs * 0.014 + 3.1, u * 0.014 + 7.7);
     h += 0.7 * noise(xs * 0.045 + 9.2, u * 0.045 + 2.2);
     const rough = 0.2 + 0.8 * off;
@@ -433,7 +434,7 @@ const World = (function () {
   function init(sc, s, m) {
     scene = sc;
     clear();
-    mode = m === 'park' ? 'park' : m === 'indoor' ? 'indoor' : 'trail';
+    mode = m === 'park' ? 'park' : m === 'indoor' ? 'indoor' : m === 'steep' ? 'steep' : 'trail';
     setupCeiling();
     setSeed(s);
     initShared();
