@@ -264,6 +264,26 @@
   const camPos = new V(), look = new V(), fwdH = new V();
   const _f = new V(), _u = new V(), _qq = new THREE.Quaternion(), _m = new THREE.Matrix4();
   function angDiff(a, b) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
+  /* ---------- スピード線(画面のふちに流れる線。ダッシュで強く) ---------- */
+  const fxc = $('speedfx'), fxg = fxc.getContext('2d');
+  const fxLines = Array.from({ length: 46 }, () => ({ a: Math.random() * 6.283, r: Math.random(), l: 0.3 + Math.random() * 0.5, v: 0.8 + Math.random() }));
+  let fxI = 0;
+  function updateSpeedFx(s, dt) {
+    const target = split.on ? 0 : clamp((s.speed - 9) / 11, 0, 1) * (s.sprinting ? 1 : 0.3);
+    fxI += (target - fxI) * (1 - Math.exp(-6 * dt));
+    const w = fxc.clientWidth, h = fxc.clientHeight;
+    if (fxc.width !== w || fxc.height !== h) { fxc.width = w; fxc.height = h; }
+    fxg.clearRect(0, 0, w, h);
+    if (fxI < 0.03) return;
+    const cx = w / 2, cy = h * 0.48, R = Math.hypot(cx, cy);
+    fxg.lineCap = 'round';
+    for (const L of fxLines) {
+      L.r += dt * L.v * (0.7 + fxI * 1.6); if (L.r > 1) { L.r -= 1; L.a = Math.random() * 6.283; L.l = 0.3 + Math.random() * 0.5; }
+      const r0 = R * (0.38 + L.r * 0.62), r1 = r0 + R * 0.16 * L.l * (0.5 + fxI) * (0.4 + L.r);
+      fxg.strokeStyle = 'rgba(255,255,255,' + (0.5 * fxI * L.r).toFixed(3) + ')'; fxg.lineWidth = 1 + 2 * fxI * L.r;
+      fxg.beginPath(); fxg.moveTo(cx + Math.cos(L.a) * r0, cy + Math.sin(L.a) * r0); fxg.lineTo(cx + Math.cos(L.a) * r1, cy + Math.sin(L.a) * r1); fxg.stroke();
+    }
+  }
   function updateCamera(dt) {
     const s = Bike.s;
     _f.set(0, 0, -1).applyQuaternion(s.q);
@@ -277,10 +297,11 @@
     cam.ly += (s.pos.y - cam.ly) * (1 - Math.exp(-9 * dt));
     fwdH.set(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw));
     const speed = s.speed;
-    const targetFov = 66 + clamp(speed, 0, 24) * 1.1 + (game.fpv ? 12 : 0);
+    const targetFov = 66 + clamp(speed, 0, 28) * 1.1 + (game.fpv ? 12 : 0) + (s.sprinting && speed > 6 ? 10 : 0);   // ダッシュ中は視野を広げて速く見せる
     cam.fov += (targetFov - cam.fov) * (1 - Math.exp(-3 * dt));
     if (Math.abs(camera.fov - cam.fov) > 0.05) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
     cam.shake *= Math.exp(-5 * dt);
+    updateSpeedFx(s, dt);
     const sh = cam.shake + clamp(speed - 8, 0, 14) * 0.0016 * (0.4 + 0.6 * World.offTrail(s.pos.x, s.pos.z)) + (game.fpv ? 0.004 : 0);
 
     if (game.fpv && !s.crashed) {
@@ -293,7 +314,7 @@
       camera.up.copy(_u);
       camera.lookAt(look);
     } else {
-      const dist = cam.dist + clamp(speed, 0, 22) * 0.06 + (s.crashed ? 2.5 : 0);
+      const dist = cam.dist + clamp(speed, 0, 22) * 0.06 + (s.sprinting ? 0.5 : 0) + (s.crashed ? 2.5 : 0);
       camPos.set(s.pos.x - fwdH.x * dist, cam.y + 1.55 + (s.crashed ? 0.9 : 0), s.pos.z - fwdH.z * dist);
       const gh = World.height(camPos.x, camPos.z) + 0.7;
       if (camPos.y < gh) camPos.y = gh;
@@ -511,7 +532,7 @@
     Net.update(dt);
     matchTick(dt);
     const off = World.offTrail(s.pos.x, s.pos.z);
-    Sound.update(dt, { speed: s.speed, grounded: s.rear.grounded || s.front.grounded, off, skid: s.rear.skid || s.front.skid, pedaling: s.powerNow > 1 });
+    Sound.update(dt, { speed: s.speed * (s.sprinting ? 1.18 : 1), grounded: s.rear.grounded || s.front.grounded, off, skid: s.rear.skid || s.front.skid, pedaling: s.powerNow > 1 });
     updateHUD(dt);
     if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('show'); }
     if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('cursormsg').classList.remove('show'); }
