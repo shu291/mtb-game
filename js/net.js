@@ -59,17 +59,19 @@ const Net = (function () {
     remotes.set(id, r);
     return r;
   }
-  function removeRemote(id) {
+  function removeRemote(id, quiet) {
     const r = remotes.get(id); if (!r) return;
     cb.scene.remove(r.model.root); cb.scene.remove(r.tag);
     if (r.tag.material.map) r.tag.material.map.dispose(); r.tag.material.dispose();
     remotes.delete(id);
-    if (cb.toast) cb.toast(r.name + ' が退出しました');
+    if (cb.toast && !quiet) cb.toast(r.name + ' が退出しました');
   }
+  // 相手が画面分割で入っていたら、2人目(id + '-2')も一緒に消す
+  function removeWithTwin(id) { removeRemote(id); removeRemote(id + '-2', true); }
   function clearRemotes() { for (const id of Array.from(remotes.keys())) { const r = remotes.get(id); cb.scene.remove(r.model.root); cb.scene.remove(r.tag); remotes.delete(id); } }
 
   function onState(m) {
-    if (!m.i || m.i === myId) return;
+    if (!m.i || m.i === myId || m.i === myId + '-2') return;
     const r = addRemote(m.i, m.n || 'ライダー');
     if (m.n && m.n !== r.name) { r.name = m.n; cb.scene.remove(r.tag); r.tag = makeTag(r.name, r.color); cb.scene.add(r.tag); }
     r.t = performance.now();
@@ -94,13 +96,13 @@ const Net = (function () {
     else if (m.t === 'fx') { if (cb.toast) cb.toast(m.x); if (isHost) sendAll(m, fromId); }
     else if (m.t === 'seed') { if (!isHost && cb.onSeed) cb.onSeed(m.seed, m.name, m.mode); }
     else if (m.t === 'welcome') { if (cb.onSeed) cb.onSeed(m.seed, m.host, m.mode); setStatus('部屋 ' + room + ' に参加した！', 'ok'); }
-    else if (m.t === 'left') { removeRemote(m.id); }
-    else if (m.t === 'match' || m.t === 'fin') { if (cb.onMsg) cb.onMsg(m); if (isHost) sendAll(m, fromId); }
+    else if (m.t === 'left') { removeWithTwin(m.id); }
+    else if (m.t === 'match' || m.t === 'fin' || m.t === 'reg') { if (cb.onMsg) cb.onMsg(m); if (isHost) sendAll(m, fromId); }
   }
   function hookConn(c, guestSide) {
     c.on('data', d => handle(d, c.peer));
     c.on('close', () => {
-      if (isHost) { conns.delete(c.peer); removeRemote(c.peer); sendAll({ t: 'left', id: c.peer }); }
+      if (isHost) { conns.delete(c.peer); removeWithTwin(c.peer); sendAll({ t: 'left', id: c.peer }); }
       else if (guestSide) { leave(true); }
     });
     c.on('error', () => { });
@@ -185,28 +187,32 @@ const Net = (function () {
   function say(text) { if (active) { const x = myName + ': ' + text; sendAll({ t: 'fx', x }); } }
 
   /* ---------- 毎フレーム ---------- */
+  function sendState(L, id, name) {
+    const s = L.s, pz = {};
+    for (const k in L.pose) { const v = L.pose[k]; if (typeof v === 'number' && Math.abs(v) > 0.005) pz[k] = r3(v); }
+    pz.side = L.pose.side || 1;
+    sendAll({
+      t: 'st', i: id, n: name,
+      p: [r2(s.pos.x), r2(s.pos.y), r2(s.pos.z)], q: [r3(s.q.x), r3(s.q.y), r3(s.q.z), r3(s.q.w)], v: [r2(s.vel.x), r2(s.vel.y), r2(s.vel.z)],
+      sh: r3(s.shift), sa: r3(s.steerAng), rc: r3(s.rear.c), fc: r3(s.front.c), vl: r2(s.vlongBody), pw: Math.round(s.powerNow),
+      rg: s.rear.grounded ? 1 : 0, fg: s.front.grounded ? 1 : 0, hc: r2(s.hopCharge), rv: s.reversing ? 1 : 0, cr: s.crashed ? 1 : 0,
+      pz, u: Math.round(L.u), sc: Math.round(L.score),
+    });
+  }
   const _q = new Qn(), _v = new V();
   function update(dt) {
     if (!active) return;
-    const L = cb.local();
-    // 自分の状態を送る
+    const L = cb.local(), L2 = cb.local2 ? cb.local2() : null;
+    // 自分(と、画面分割ならP2)の状態を送る
     sendAcc += dt;
     if (sendAcc >= SEND_DT && myId && (isHost ? conns.size > 0 : (hostConn && hostConn.open))) {
       sendAcc = 0;
-      const s = L.s, pz = {};
-      for (const k in L.pose) { const v = L.pose[k]; if (typeof v === 'number' && Math.abs(v) > 0.005) pz[k] = r3(v); }
-      pz.side = L.pose.side || 1;
-      sendAll({
-        t: 'st', i: myId, n: myName,
-        p: [r2(s.pos.x), r2(s.pos.y), r2(s.pos.z)], q: [r3(s.q.x), r3(s.q.y), r3(s.q.z), r3(s.q.w)], v: [r2(s.vel.x), r2(s.vel.y), r2(s.vel.z)],
-        sh: r3(s.shift), sa: r3(s.steerAng), rc: r3(s.rear.c), fc: r3(s.front.c), vl: r2(s.vlongBody), pw: Math.round(s.powerNow),
-        rg: s.rear.grounded ? 1 : 0, fg: s.front.grounded ? 1 : 0, hc: r2(s.hopCharge), rv: s.reversing ? 1 : 0, cr: s.crashed ? 1 : 0,
-        pz, u: Math.round(L.u), sc: Math.round(L.score),
-      });
+      sendState(L, myId, myName);
+      if (L2) sendState(L2, myId + '-2', L2.name || myName + ' 2P');
     }
     // 相手を滑らかに動かす
     const now = performance.now(), k = 1 - Math.exp(-14 * dt), kp = 1 - Math.exp(-22 * dt);
-    const cam = cb.camera.position;
+    const cam = cb.camera.position, cam2 = cb.camera2 ? cb.camera2() : null;
     for (const r of remotes.values()) {
       if (!r.got) continue;
       const age = Math.min(0.3, (now - r.t) / 1000);
@@ -219,7 +225,7 @@ const Net = (function () {
       }
       for (const key in r.pose) if (key !== 'side' && !(key in r.tpose)) { r.pose[key] *= (1 - kp); if (Math.abs(r.pose[key]) < 0.003) r.pose[key] = 0; }
       r.model.update(r.st, dt, r.pose);
-      const d = r.pos.distanceTo(cam);
+      const d = cam2 ? Math.min(r.pos.distanceTo(cam), r.pos.distanceTo(cam2)) : r.pos.distanceTo(cam);
       r.tag.position.set(r.pos.x, r.pos.y + 2.1, r.pos.z);
       const sc = Math.max(1, Math.min(14, d * 0.07));
       r.tag.scale.set(2.4 * sc, 0.6 * sc, 1);
@@ -231,6 +237,7 @@ const Net = (function () {
     if (boardAcc > 0.25 && cb.onBoard) {
       boardAcc = 0;
       const rows = [{ id: myId, me: true, name: myName, u: L.u, score: L.score, color: colorOf(myId || 'me') }];
+      if (L2) rows.push({ id: myId + '-2', me: false, mine2: true, name: L2.name || myName + ' 2P', u: L2.u, score: L2.score, color: colorOf(myId + '-2') });
       for (const r of remotes.values()) if (r.got) rows.push({ id: r.id, me: false, name: r.name, u: r.u, score: r.score, color: r.color });
       rows.sort((a, b) => b.u - a.u);
       cb.onBoard(rows);

@@ -157,7 +157,8 @@
     $('menu').classList.add('hidden');
     Sound.start();
     setTimeout(() => {
-      newCourse(seed, mode, split.on ? -0.8 : (opts ? opts.off : 0), opts ? 0 : 3);
+      const base = opts ? opts.off : 0; P2.base = base;
+      newCourse(seed, mode, split.on ? base - 0.8 : base, opts ? 0 : 3);
       Bike.s.assist = parseFloat($('assist').value) || 1;
       applyQuality($('quality').value);
       if (mode === 'indoor') { scene.fog.near = 30; scene.fog.far = 190; }
@@ -524,6 +525,8 @@
   const match = { type: null, phase: 'idle', t: 0, t0: 0, goal: 0, dur: 90, ids: [], fin: {}, names: {}, pen: 0, mine: null, firstFin: 0, rank: 0, total: 0 };
   let boardRows = [], gate = null;
   const myIdNow = () => Net.myId || 'me';
+  const p2Id = () => (Net.active && Net.myId) ? Net.myId + '-2' : 'p2';
+  const p2Name = () => Net.active ? ((Net.myName || 'ライダー').slice(0, 8) + ' 2P') : 'P2';
   const goalFor = mode => mode === 'trail' ? 1000 : 760;
   const fmtT = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); };
   const medal = i => ['🥇', '🥈', '🥉'][i] || (i + 1) + '位';
@@ -544,7 +547,7 @@
     scene.add(g); gate = g;
   }
   function beginMatch(m) {
-    if (!m.local) setSplit(false);
+    if (!m.local) setSplit(netSplitWanted());
     match.type = m.type; match.phase = 'count'; match.t = 3.2; match.goal = m.goal; match.dur = m.dur; match.ids = m.ids.slice();
     match.fin = {}; match.names = {}; match.pen = 0; match.mine = null; match.firstFin = 0; match.rank = 0; match.total = m.ids.length;
     $('seedIn').value = m.seed; $('mode').value = m.mode;
@@ -552,12 +555,15 @@
     if (dexOpen) toggleDex();
     const idx = Math.max(0, m.ids.indexOf(myIdNow()));
     startGame({ match: true, off: (idx - (m.ids.length - 1) / 2) * 1.6 });
+    if (split.on && Net.active) Net.send({ t: 'reg', i: p2Id(), n: p2Name() });   // 相手にも「P2もいる」と知らせる
   }
   function startMatch(type) {                                  // ホスト(またはソロ)だけが呼ぶ
     const mode = ['park', 'indoor'].includes($('mode').value) ? $('mode').value : 'trail';
-    const ids = split.on ? ['me', 'p2'] : Net.ids(); if (!ids.length) ids.push('me');
-    const m = { local: split.on, t: 'match', type, seed: Math.floor(Math.random() * 900000) + 1000, mode, goal: goalFor(mode), dur: 90, ids };
-    if (!split.on) Net.send(m);
+    if (Net.active) setSplit(netSplitWanted());
+    const ids = Net.ids(); if (!ids.length) ids.push('me');
+    if (split.on && !ids.includes(p2Id())) ids.push(p2Id());
+    const m = { local: split.on && !Net.active, t: 'match', type, seed: Math.floor(Math.random() * 900000) + 1000, mode, goal: goalFor(mode), dur: 90, ids };
+    if (Net.active) Net.send(m);
     beginMatch(m);
   }
   function finishMe() {
@@ -573,6 +579,7 @@
   }
   function onMatchMsg(m) {
     if (m.t === 'match') beginMatch(m);
+    else if (m.t === 'reg') { if (!match.ids.includes(m.i)) { match.ids.push(m.i); match.total = match.ids.length; } }
     else if (m.t === 'fin') {
       match.fin[m.i] = m.v; match.names[m.i] = m.n || 'ライダー';
       if (!match.firstFin) match.firstFin = performance.now();
@@ -586,7 +593,7 @@
   }
   // 順位表(自分の順位も出す)
   function matchRows() {
-    const rows = split.on ? splitRows() : boardRows.length ? boardRows.slice() : [{ id: myIdNow(), me: true, name: Net.myName || 'あなた', u: Math.max(0, -Bike.s.pos.z), score: game.trickScore, color: 0x2d6cdf }];
+    const rows = (split.on && !Net.active) ? splitRows() : boardRows.length ? boardRows.slice() : [{ id: myIdNow(), me: true, name: Net.myName || 'あなた', u: Math.max(0, -Bike.s.pos.z), score: game.trickScore, color: 0x2d6cdf }];
     for (const r of rows) {
       r.fin = match.fin[r.id]; if (r.me && match.mine) r.fin = match.mine.val;
       if (match.type === 'trick') r.val = r.me ? (match.mine ? match.mine.val : game.trickScore) : (r.fin !== undefined ? r.fin : r.score);
@@ -640,7 +647,7 @@
     }
     // 終了判定
     if (match.mine || match.firstFin) {
-      const present = (split.on ? ['p2'] : Net.ids()).filter(i => match.ids.includes(i));
+      const present = Net.ids().concat(split.on ? [p2Id()] : []).filter(i => match.ids.includes(i));
       if (!present.includes(myIdNow())) present.push(myIdNow());
       const all = present.every(i => match.fin[i] !== undefined);
       const wait = performance.now() - match.firstFin;
@@ -664,8 +671,8 @@
     $('resRows').innerHTML = rows.map((r, i) => '<div class="rr' + (r.me ? ' me' : '') + '"><span>' + medal(i) + '</span><span class="n"><i style="background:#' + r.color.toString(16).padStart(6, '0') + '"></i>' + r.name.replace(/[<>&]/g, '') + '</span><span class="d">' +
       (isRace ? (r.fin !== undefined ? fmtT(r.fin) : 'リタイア ' + Math.round(r.u) + 'm') : fmt(r.val) + ' pt') + '</span></div>').join('');
     $('resNote').textContent = (isRace ? 'ころび・リスタートは1回+3秒。' : 'ころぶと持ち点が15%へる。') + pbTxt;
-    $('resAgain').style.display = (!split.on && Net.active && !Net.isHost) ? 'none' : '';
-    $('resWait').style.display = (!split.on && Net.active && !Net.isHost) ? '' : 'none';
+    $('resAgain').style.display = (Net.active && !Net.isHost) ? 'none' : '';
+    $('resWait').style.display = (Net.active && !Net.isHost) ? '' : 'none';
     $('result').classList.remove('hidden');
     $('bigcount').style.opacity = 0;
   }
@@ -683,15 +690,16 @@
     P2.model.addTo(scene);
     P2.camera = new THREE.PerspectiveCamera(66, 1, 0.1, 1100);
   }
+  const netSplitWanted = () => !!(Net.active && $('netSplit') && $('netSplit').checked);
   function setSplit(on) {
     if (on === split.on) return;
     split.on = on; document.body.classList.toggle('split', on);
-    if (on) { p2Init(); P2.model.root.visible = true; Net.leave(true); } else if (P2.model) P2.model.root.visible = false;
+    if (on) { p2Init(); P2.model.root.visible = true; game.fpv = false; } else if (P2.model) P2.model.root.visible = false;
     resize();
   }
   function p2Reset() {
     p2Init();
-    const x0 = World.pathX(0) + 0.8;
+    const x0 = World.pathX(0) + (P2.base || 0) + 0.8;
     P2.bike.reset(x0, 0, 0, match.phase === 'count' ? 0 : 3); P2.bike.s.assist = Bike.s.assist;
     P2.tricks.resetAir(); P2.tricks.clearPose();
     P2.cam.init = false; P2.score = 0; P2.pending.length = 0; P2.chain = 0; P2.lastBank = -99; P2.maxU = 0; P2.pen = 0; P2.crashT = 0; P2.time = 0;
@@ -700,8 +708,8 @@
   function splitRows() {
     const s1 = Bike.s, s2 = P2.bike.s;
     return [
-      { id: 'me', me: true, name: 'P1', u: Math.max(0, -s1.pos.z), score: game.trickScore, color: 0x2d6cdf },
-      { id: 'p2', me: false, name: 'P2', u: Math.max(0, -s2.pos.z), score: P2.score, color: 0xe53935 },
+      { id: myIdNow(), me: true, name: 'P1', u: Math.max(0, -s1.pos.z), score: game.trickScore, color: 0x2d6cdf },
+      { id: p2Id(), me: false, name: 'P2', u: Math.max(0, -s2.pos.z), score: P2.score, color: 0xe53935 },
     ];
   }
   function halfToast(n, html, ms) {
@@ -710,7 +718,7 @@
   }
   function p2Crash(ev) {
     P2.pending.length = 0; P2.chain = 0; P2.tricks.resetAir(); P2.tricks.clearPose(); P2.crashT = 0;
-    if (match.phase === 'run' && !match.fin.p2) {
+    if (match.phase === 'run' && match.fin[p2Id()] === undefined) {
       if (match.type === 'race') { P2.pen += 3; halfToast(2, '<span style="color:var(--danger)">ころんだ！ +3秒</span>', 1500); }
       else { const lost = Math.round(P2.score * 0.15); P2.score -= lost; halfToast(2, '<span style="color:var(--danger)">ころんだ！ -' + fmt(lost) + '点</span>', 1500); }
     } else halfToast(2, '<span style="color:var(--danger)">失敗…</span>', 1000);
@@ -738,7 +746,7 @@
       else if (ev.type === 'crash') p2Crash(ev);
     }
     s.events.length = 0;
-    if (k.Backspace && !P2._bs) { P2._bs = true; if (match.phase === 'run' && match.type === 'race' && !match.fin.p2) P2.pen += 3; p2Respawn(); } if (!k.Backspace) P2._bs = false;
+    if (k.Backspace && !P2._bs) { P2._bs = true; if (match.phase === 'run' && match.type === 'race' && match.fin[p2Id()] === undefined) P2.pen += 3; p2Respawn(); } if (!k.Backspace) P2._bs = false;
     if (s.crashed) { P2.crashT += dt; if (P2.crashT > 2.3) p2Respawn(); }
     P2.maxU = Math.max(P2.maxU, -s.pos.z);
     for (let i = P2.pending.length - 1; i >= 0; i--) {
@@ -754,11 +762,12 @@
     }
     P2.model.update(s, dt, P2.tricks.pose);
     // 対決の終了判定(P2)
-    if (!match.fin.p2 && (match.phase === 'run' || match.phase === 'fin')) {
+    const pid = p2Id();
+    if (match.fin[pid] === undefined && (match.phase === 'run' || match.phase === 'fin')) {
       const el = game.time - match.t0;
-      if (match.type === 'race' && -s.pos.z >= match.goal) { match.fin.p2 = el + P2.pen; }
-      else if (match.type === 'trick' && el >= match.dur) { match.fin.p2 = P2.score; }
-      if (match.fin.p2 !== undefined) { match.names.p2 = 'P2'; if (!match.firstFin) match.firstFin = performance.now(); halfToast(2, match.type === 'race' ? 'ゴール！ ' + fmtT(match.fin.p2) : 'タイムアップ！', 2500); }
+      if (match.type === 'race' && -s.pos.z >= match.goal) { match.fin[pid] = el + P2.pen; }
+      else if (match.type === 'trick' && el >= match.dur) { match.fin[pid] = P2.score; }
+      if (match.fin[pid] !== undefined) { match.names[pid] = p2Name(); if (!match.firstFin) match.firstFin = performance.now(); Net.send({ t: 'fin', i: pid, v: match.fin[pid], n: p2Name() }); halfToast(2, match.type === 'race' ? 'ゴール！ ' + fmtT(match.fin[pid]) : 'タイムアップ！', 2500); }
     }
     // カメラ
     splitCamera(P2.cam, P2.camera, s, dt);
@@ -793,7 +802,7 @@
       $('sph' + n).innerHTML = '<em>P' + n + '</em>' + t;
     };
     part(1, s1, split.on && match.type === 'trick' ? game.trickScore : totalScore(), match.pen, match.mine ? match.mine.val : undefined, Math.max(0, -s1.pos.z));
-    part(2, s2, P2.score, P2.pen, match.fin.p2, Math.max(0, -s2.pos.z));
+    part(2, s2, P2.score, P2.pen, match.fin[p2Id()], Math.max(0, -s2.pos.z));
   }
   // 左右2枚に描き分ける
   function setView(s, cam) {
@@ -813,6 +822,7 @@
     renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
   }
   function startSplit(type) {
+    Net.leave(true);
     if (!type) { setSplit(true); game.fpv = false; match.phase = 'idle'; clearGate(); $('matchbar').style.display = 'none'; startGame(); return; }
     setSplit(true); game.fpv = false; startMatch(type);
   }
@@ -821,13 +831,15 @@
   Net.init({
     scene, camera,
     local: () => ({ s: Bike.s, pose: Tricks.pose, u: Math.max(0, -Bike.s.pos.z), score: match.type === 'trick' && match.phase !== 'idle' ? (match.mine ? match.mine.val : game.trickScore) : totalScore() }),
+    local2: () => (split.on && P2.bike) ? { s: P2.bike.s, pose: P2.tricks.pose, u: Math.max(0, -P2.bike.s.pos.z), score: match.type === 'trick' && match.phase !== 'idle' ? (match.fin[p2Id()] !== undefined ? match.fin[p2Id()] : P2.score) : Math.floor(P2.maxU + P2.score), name: p2Name() } : null,
+    camera2: () => (split.on && P2.camera) ? P2.camera.position : null,
     onMsg: onMatchMsg,
     toast: t => msg(t, 2400),
     getMode: () => $('mode').value,
     onSeed: (seed, hostName, mode) => {
       if (!seed) return;
       $('seedIn').value = seed; if (mode) $('mode').value = mode;
-      if (game.state === 'menu' || game.seed !== seed || game.mode !== (mode || game.mode)) { if (game.state === 'pause') pause(false); startGame(); }
+      if (game.state === 'menu' || game.seed !== seed || game.mode !== (mode || game.mode)) { if (game.state === 'pause') pause(false); setSplit(netSplitWanted()); startGame(); }
     },
     onStatus: (t, kind) => { const e = $('netStatus'); if (e) { e.textContent = t || '部屋を作ると5文字のコードが出る。友達はそのコードで入ると、同じコースを一緒に走れる（ぶつからず、すり抜け）。'; e.className = kind; } },
     onRoom: (code, host) => {
@@ -860,7 +872,7 @@
   { const rm = /room=([A-Za-z0-9]+)/.exec(location.hash); if (rm) { $('netCode').value = rm[1].toUpperCase(); $('netStatus').textContent = '友達の部屋のリンクから来たね。名前を入れて「参加」を押そう'; $('netStatus').className = 'ok'; } }
 
   /* ---------- 起動 ---------- */
-  $('startBtn').addEventListener('click', () => { setSplit(false); startGame(); });
+  $('startBtn').addEventListener('click', () => { setSplit(netSplitWanted()); startGame(); });
   $('resumeBtn').addEventListener('click', () => pause(false));
   $('dexBtn').addEventListener('click', toggleDex);
   $('pauseDexBtn').addEventListener('click', toggleDex);
