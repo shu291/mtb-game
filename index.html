@@ -78,7 +78,7 @@
   .netbox h3{margin:0 0 var(--sp-2);font-size:var(--fs);color:var(--accent)}
   .netbox .nrow{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin-top:var(--sp-2)}
   .netbox input{background:var(--surface-2);color:var(--text);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;font:inherit;min-height:40px;width:110px}
-  .netbox input#netCode{width:140px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.12em}
+  .netbox input#netMyCode,.netbox input#netCode{width:min(100%,230px);text-transform:uppercase;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.12em}
   .netbox button{min-height:40px;padding:0 14px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--surface-2);color:var(--text);font:inherit;cursor:pointer}
   .netbox button.go{background:var(--primary);color:var(--on-primary);border-color:transparent;font-weight:700}
   #netStatus{margin-top:var(--sp-2);color:var(--muted);min-height:1.4em}#netStatus.ok{color:var(--success)}#netStatus.err{color:var(--danger)}
@@ -188,13 +188,15 @@
     </div>
     <div class="netbox">
       <h3>友達とオンラインで走る（無料・最大8人）</h3>
-      <div class="nrow"><label>名前 <input id="netName" maxlength="10" placeholder="ライダー"></label>
-        <button class="go" id="netHost">部屋を作る</button>
-        <span style="color:var(--muted)">または</span>
-        <input id="netCode" maxlength="12" placeholder="部屋コード（自分で決めてOK）"><button id="netJoin">参加</button>
-        <button id="netLeave" style="display:none">退出</button></div>
+      <div class="nrow"><label>名前 <input id="netName" maxlength="10" placeholder="ライダー"></label></div>
+      <div class="nrow" id="hostRow"><b style="color:var(--accent)">部屋を作る人</b>
+        <input id="netMyCode" maxlength="12" placeholder="好きな合言葉（4〜12文字の英数字）"><button class="go" id="netHost">この合言葉で部屋を作る</button></div>
+      <div style="color:var(--muted);font-size:var(--fs-xs)">合言葉を空にして押すと、ランダムな5文字の部屋コードになる。</div>
+      <div class="nrow" id="joinRow"><b style="color:var(--accent)">入る人</b>
+        <input id="netCode" maxlength="12" placeholder="教えてもらった部屋コード"><button id="netJoin">この部屋コードで参加</button></div>
+      <div class="nrow" id="leaveRow" style="display:none"><span id="inRoomTxt">オンライン中</span><button id="netLeave">退出</button></div>
       <label style="display:flex;gap:8px;align-items:center;margin-top:var(--sp-2);cursor:pointer"><input type="checkbox" id="netSplit" style="width:auto;min-height:0"> この画面で2人（画面分割）で入る　<span style="color:var(--muted);font-size:var(--fs-xs)">操作は下の「1台で2人」と同じ。相手には2台のバイクに見える</span></label>
-      <div id="netStatus">部屋を作ると5文字のコードが出る（「部屋コード」欄に好きな英数字4〜12文字を入れてから作れば自分で決められる）。友達はそのコードで入ると、同じコースを一緒に走れる（ぶつからず、すり抜け）。</div>
+      <div id="netStatus">部屋を作ると5文字のコードが出る（「部屋を作る人」の欄に好きな合言葉を入れれば自分で決められる）。友達はそのコードで入ると、同じコースを一緒に走れる（ぶつからず、すり抜け）。</div>
       <div class="nrow" id="matchRow"><span style="color:var(--accent);font-weight:700">対決</span><button class="go" id="matchRace">レース（ゴールまで競走）</button><button class="go" id="matchTrick">トリックバトル（90秒）</button></div>
       <div id="matchWait" style="display:none;margin-top:var(--sp-2);color:var(--accent)">ホストが対決を始めるのを待とう（始まると自動で移動します）</div>
       <div style="margin-top:var(--sp-2);color:var(--muted);font-size:var(--fs-xs);line-height:1.6">ひとりでも押せる（タイムアタック／ハイスコア挑戦）。<br><b>レース</b>: 同じ新コースを3・2・1でスタート。先にゴール（山1000m／パーク・室内760m）。ころぶ・やり直しは1回+3秒。技のブーストで差をつけろ。<br><b>トリックバトル</b>: 90秒で技の点が高い人が勝ち。ころぶと持ち点が15%へる。大技は相手の画面にも流れる。</div>
@@ -241,14 +243,14 @@
 </div>
 
 <script src="js/vendor/three.min.js"></script>
-<script src="js/world.js?v=25"></script>
-<script src="js/bike.js?v=25"></script>
-<script src="js/model.js?v=25"></script>
-<script src="js/tricks.js?v=25"></script>
+<script src="js/world.js?v=26"></script>
+<script src="js/bike.js?v=26"></script>
+<script src="js/model.js?v=26"></script>
+<script src="js/tricks.js?v=26"></script>
 <script src="js/vendor/peerjs.min.js"></script>
 <script src="js/turn-config.js"></script>
-<script src="js/audio.js?v=25"></script>
-<script src="js/net.js?v=25"></script>
-<script src="js/main.js?v=25"></script>
+<script src="js/audio.js?v=26"></script>
+<script src="js/net.js?v=26"></script>
+<script src="js/main.js?v=26"></script>
 </body>
 </html>
