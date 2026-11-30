@@ -149,7 +149,7 @@
     const seedTxt = $('seedIn').value.trim();
     let seed = seedTxt ? (parseInt(seedTxt, 10) >>> 0) : Math.floor(Math.random() * 1e6);
     if (!seed) seed = Math.floor(Math.random() * 1e6) + 1;
-    const mode = ['park', 'indoor'].includes($('mode').value) ? $('mode').value : 'trail';
+    const mode = ['park', 'indoor', 'steep'].includes($('mode').value) ? $('mode').value : 'trail';
     $('seedIn').value = seed;
     location.hash = (Net.room ? 'room=' + encodeURIComponent(Net.room) + '&' : '') + 'seed=' + seed + (mode !== 'trail' ? '&mode=' + mode : '');
     if (!opts) { Net.announceSeed(seed, mode); match.phase = 'idle'; clearGate(); $('matchbar').style.display = 'none'; }
@@ -168,7 +168,7 @@
       for (const k in keys) keys[k] = false;
       if (split.on) p2Reset(opts ? 0 : 0);
       if (opts) setupGate(mode);
-      else msg((mode === 'park' ? 'パーク ' : mode === 'indoor' ? '室内パーク ' : 'コース ') + seed + '（' + preset.name + '）  Wでこぎ出そう', 3200);
+      else msg((mode === 'park' ? 'パーク ' : mode === 'indoor' ? '室内パーク ' : mode === 'steep' ? 'ダウンヒル ' : 'コース ') + seed + '（' + preset.name + '）  Wでこぎ出そう', 3200);
       last = performance.now();
     }, 30);
   }
@@ -548,7 +548,7 @@
   const myIdNow = () => Net.myId || 'me';
   const p2Id = () => (Net.active && Net.myId) ? Net.myId + '-2' : 'p2';
   const p2Name = () => Net.active ? ((Net.myName || 'ライダー').slice(0, 8) + ' 2P') : 'P2';
-  const goalFor = mode => mode === 'trail' ? 1000 : 760;
+  const goalFor = mode => mode === 'trail' || mode === 'steep' ? 1000 : 760;
   const fmtT = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); };
   const medal = i => ['🥇', '🥈', '🥉'][i] || (i + 1) + '位';
   function clearGate() { if (gate) { scene.remove(gate); gate = null; } }
@@ -579,7 +579,7 @@
     if (split.on && Net.active) Net.send({ t: 'reg', i: p2Id(), n: p2Name() });   // 相手にも「P2もいる」と知らせる
   }
   function startMatch(type) {                                  // ホスト(またはソロ)だけが呼ぶ
-    const mode = ['park', 'indoor'].includes($('mode').value) ? $('mode').value : 'trail';
+    const mode = ['park', 'indoor', 'steep'].includes($('mode').value) ? $('mode').value : 'trail';
     if (Net.active) setSplit(netSplitWanted());
     const ids = Net.ids(); if (!ids.length) ids.push('me');
     if (split.on && !ids.includes(p2Id())) ids.push(p2Id());
@@ -903,7 +903,7 @@
   $('seedIn').addEventListener('keydown', e => { if (e.key === 'Enter') startGame(); });
   addEventListener('keydown', e => { if (game.state === 'menu' && (e.code === 'Enter') && e.target.tagName !== 'SELECT' && e.target.tagName !== 'INPUT') startGame(); });
   const m = /seed=(\d+)/.exec(location.hash); if (m) $('seedIn').value = m[1];
-  { const mm = /mode=(park|indoor)/.exec(location.hash); if (mm) $('mode').value = mm[1]; }
+  { const mm = /mode=(park|indoor|steep)/.exec(location.hash); if (mm) $('mode').value = mm[1]; }
   $('bestDist').textContent = Math.floor(game.best.dist); $('bestScore').textContent = Math.floor(game.best.score);
   // メニューの背景用に一度コースを作っておく
   World.init(scene, 12345); applyPreset(PRESETS[0]);
