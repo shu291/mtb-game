@@ -66,7 +66,7 @@ const World = (function () {
   /* ---------- 山道(トレイル)の中心線 ---------- */
   function pathX(u) {
     if (mode === 'indoor') return 0;
-    if (mode === 'park') return sstep(0, 120, u) * (12 * Math.sin(u * 0.03 + ph[0]) + 3 * Math.sin(u * 0.08 + ph[1]));
+    if (mode === 'park') return sstep(0, 140, u) * (26 * Math.sin(u * 0.0075 + ph[0]) + 10 * Math.sin(u * 0.019 + ph[1]) + 3 * Math.sin(u * 0.05 + ph[2]));
     const env = sstep(0, 160, u);       // スタート付近はまっすぐ
     return env * (42 * Math.sin(u * 0.0048 + ph[0]) + 18 * Math.sin(u * 0.0117 + ph[1]) +
       7 * Math.sin(u * 0.029 + ph[2]) + 3 * Math.sin(u * 0.071 + ph[3]));
@@ -179,8 +179,8 @@ const World = (function () {
     const dx = x - px, ad = dx < 0 ? -dx : dx;
     const off = sstep(9, 13, ad);
     const xs = px + dx * off;
-    let h = -0.07 * u;
-    h += 2.2 * noise(xs * 0.0045 + 11.3, u * 0.0045) + 0.8 * noise(xs * 0.014 + 3.1, u * 0.014 + 7.7);
+    let h = -0.08 * u;                                                              // 山に近い下り坂
+    h += 4 * noise(xs * 0.0045 + 11.3, u * 0.0045) + 1.4 * noise(xs * 0.014 + 3.1, u * 0.014 + 7.7);
     h += off * (1.4 * noise(x * 0.03 + 5, u * 0.03 + 9) + 0.12 * noise(x * 0.3 + 5.5, u * 0.3 + 1.3));
     h += (1 - off) * 0.025 * noise(x * 0.5 + 8.1, u * 0.5 + 2.2);                   // 道の上はほぼ平ら
     if (ad < 11) {                                                                  // カーブのバンク(壁)
@@ -200,8 +200,9 @@ const World = (function () {
     const dx = x - px, ad = dx < 0 ? -dx : dx;
     const off = sstep(2.4, 7.5, ad);                 // 0=トレイル上 1=道の外
     const xs = px + dx * off;                        // 大きな起伏は道に沿って(横傾きを抑える)
-    let h = -0.09 * u;                               // 全体にやや急な下り坂(スピードが乗りやすい)
-    h += 7 * noise(xs * 0.0045 + 11.3, u * 0.0045);
+    const steep = mode === 'steep';                  // ダウンヒル: 山道をさらに急な斜面にする
+    let h = (steep ? -0.16 : -0.09) * u;              // 全体にやや急な下り坂(スピードが乗りやすい)
+    h += (steep ? 11 : 7) * noise(xs * 0.0045 + 11.3, u * 0.0045);
     h += 2 * noise(xs * 0.014 + 3.1, u * 0.014 + 7.7);
     h += 0.7 * noise(xs * 0.045 + 9.2, u * 0.045 + 2.2);
     const rough = 0.2 + 0.8 * off;
@@ -350,7 +351,7 @@ const World = (function () {
       const bio = biome(wx, u);
       const forest = 0.12 + 0.88 * sstep(-0.25, 0.4, bio);
       const roll = rnd();
-      const clear = mode === 'park' ? sstep(16, 26, ad) : sstep(5.5, 11, ad);
+      const clear = mode === 'park' ? sstep(12, 19, ad) : sstep(5.5, 11, ad);
       if (roll > 0.45 * forest * clear + 0.03 * clear) continue;
       const h = height(wx, wz);
       const nrm = normal(wx, wz, new THREE.Vector3());
@@ -364,7 +365,7 @@ const World = (function () {
       const lx = rnd() * CS, lz = rnd() * CS, wx = cx * CS + lx, wz = cz * CS + lz;
       const u = -wz, ad = Math.abs(wx - pathX(u));
       const roll = rnd();
-      const edge = mode === 'park' ? sstep(14, 22, ad) * 0.5 : sstep(3.6, 7, ad);
+      const edge = mode === 'park' ? sstep(11, 17, ad) * 0.6 : sstep(3.6, 7, ad);
       if (roll > (0.16 + 0.2 * (1 - sstep(-0.2, 0.5, biome(wx, u)))) * edge) continue;
       const s = 0.35 + Math.pow(rnd(), 2.2) * 1.5;
       const h = height(wx, wz);
@@ -433,7 +434,7 @@ const World = (function () {
   function init(sc, s, m) {
     scene = sc;
     clear();
-    mode = m === 'park' ? 'park' : m === 'indoor' ? 'indoor' : 'trail';
+    mode = m === 'park' ? 'park' : m === 'indoor' ? 'indoor' : m === 'steep' ? 'steep' : 'trail';
     setupCeiling();
     setSeed(s);
     initShared();
