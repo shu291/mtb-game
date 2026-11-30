@@ -117,7 +117,7 @@ function makeBike() {
     const vlong = tV.dot(tF), vlat = tV.dot(tL);
     wh.vlong = vlong;
     const off = World.offTrail(tC.x, tC.z);
-    const mu = 0.72 + 0.30 * (1 - off);
+    const mu = 1.02;                               // 草でも滑らない(転がり抵抗 crr だけ増える)
     s.mu = mu;
     const crr = 0.009 + 0.026 * off;
     // 横方向: ほぼクーロン摩擦(なめらか)
