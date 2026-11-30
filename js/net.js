@@ -110,7 +110,8 @@ const Net = (function () {
 
   function newPeer(id, onOpen, onFail) {
     if (typeof Peer === 'undefined') { setStatus('通信の部品(PeerJS)が読み込めませんでした', 'err'); return null; }
-    const p = new Peer(id, { debug: 0 });
+    const ice = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }].concat(window.MTB_ICE || []);   // 中継(TURN)は js/turn-config.js で足せる
+    const p = new Peer(id, { debug: 0, config: { iceServers: ice } });
     p.on('open', pid => onOpen(pid));
     p.on('error', e => onFail(e));
     p.on('disconnected', () => { if (active && !p.destroyed) { try { p.reconnect(); } catch (e) { } } });
@@ -159,7 +160,7 @@ const Net = (function () {
       myId = pid;
       const c = peer.connect(PREFIX + code, { reliable: false, serialization: 'json' });
       hostConn = c;
-      const to = setTimeout(() => { if (!done) { setStatus('つながりませんでした。コードか回線（会社・学校のWi-Fiだと不可）を確かめてね', 'err'); leave(true); } }, 15000);
+      const to = setTimeout(() => { if (!done) { setStatus('つながりませんでした。コードを確かめてね。学校・会社のWi-Fiは直通を止めることがある（スマホのテザリングなら通りやすい）', 'err'); leave(true); } }, 15000);
       c.on('open', () => { done = true; clearTimeout(to); hookConn(c, true); });
       c.on('data', d => { if (d && d.t === 'full') { setStatus('部屋がいっぱいです（最大' + MAX_PLAYERS + '人）', 'err'); leave(true); } });
     }, e => { setStatus(errText(e), 'err'); leave(true); });
