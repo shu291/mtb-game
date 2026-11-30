@@ -841,7 +841,7 @@
       $('seedIn').value = seed; if (mode) $('mode').value = mode;
       if (game.state === 'menu' || game.seed !== seed || game.mode !== (mode || game.mode)) { if (game.state === 'pause') pause(false); setSplit(netSplitWanted()); startGame(); }
     },
-    onStatus: (t, kind) => { const e = $('netStatus'); if (e) { e.textContent = t || '部屋を作ると5文字のコードが出る。友達はそのコードで入ると、同じコースを一緒に走れる（ぶつからず、すり抜け）。'; e.className = kind; } },
+    onStatus: (t, kind) => { const e = $('netStatus'); if (e) { e.textContent = t || '部屋を作ると5文字のコードが出る（「部屋コード」欄に好きな4〜12文字の英数字を入れてから作れば、自分で決められる）。友達はそのコードで入ると、同じコースを一緒に走れる（ぶつからず、すり抜け）。'; e.className = kind; } },
     onRoom: (code, host) => {
       $('matchRow').style.display = (Net.active && !Net.isHost) ? 'none' : 'flex'; $('matchWait').style.display = (Net.active && !Net.isHost) ? '' : 'none';
       $('roomRow').style.display = code ? 'flex' : 'none'; $('roomBig').textContent = code;
@@ -854,7 +854,7 @@
   $('netHost').addEventListener('click', () => {
     let seed = parseInt($('seedIn').value, 10) >>> 0; if (!seed) seed = Math.floor(Math.random() * 1e6) + 1;
     $('seedIn').value = seed;
-    Net.host(myNm(), () => parseInt($('seedIn').value, 10) >>> 0 || seed);
+    Net.host(myNm(), () => parseInt($('seedIn').value, 10) >>> 0 || seed, 0, $('netCode').value);
   });
   $('netJoin').addEventListener('click', () => Net.join(myNm(), $('netCode').value));
   $('netLeave').addEventListener('click', () => Net.leave(false));
