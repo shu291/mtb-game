@@ -140,8 +140,8 @@ const World = (function () {
     const wood = sstep(-0.12, 0.08, sel);                       // 木の壁になる度合い
     const wall = sstep(0.22, 0.42, sel) * sstep(0.5, 0.8, outside);   // ウォールライド(きつい曲がりだけ)
     const sc = steep ? 1.2 : 1;
-    const H = (1.5 + 0.9 * wood + 0.8 * wall) * sc;              // 土1.5 → 木2.4 → ウォール3.2
-    const a0 = 2.4 - 0.4 * wall, a1 = 6.8 - 1.2 * wood - 1.4 * wall;   // 立ち上がりの始まりと終わり(壁ほど短く急)
+    const H = (1.5 + 0.6 * wood + 0.6 * wall) * sc;              // 土1.5 → 木2.1 → ウォール2.7(登れる傾きに抑える)
+    const a0 = 2.4 - 0.2 * wall, a1 = 7.0 - 0.6 * wood - 1.0 * wall;   // 立ち上がりの始まりと終わり(壁ほど短く急)
     const lip = a1 + 0.6 + 0.6 * (1 - wood);                     // 壁の天端(平ら)の終わり
     const back = 2.0 - 1.0 * wood;                               // 裏側の落ち込みの幅(木は垂直に近い)
     return { wood, wall, H, a0, a1, lip, back };
