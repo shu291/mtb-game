@@ -192,6 +192,14 @@ const World = (function () {
     if (k >= 0 && ad < 12) h += parkFeature(k, u - PSTART - k * PSEG, ad);
     return h;
   }
+  // 壁(バンク)の範囲かどうか: 木や岩を置かないために使う(曲がりの外側で、道から8m以内)
+  function onBerm(wx, u) {
+    if (mode === 'park' || mode === 'indoor') return false;
+    const px = pathX(u), dx = wx - px;
+    if (Math.abs(dx) > 8.5) return false;
+    let kn = (pathX(u + 6) - 2 * px + pathX(u - 6)) / 0.32; kn = kn > 1 ? 1 : kn < -1 ? -1 : kn;
+    return (dx < 0 ? kn : -kn) > 0.1;
+  }
   function height(x, z) {
     if (mode === 'indoor') return indoorHeight(x, z);
     if (mode === 'park') return parkHeight(x, z);
@@ -201,19 +209,21 @@ const World = (function () {
     const off = sstep(2.4, 7.5, ad);                 // 0=トレイル上 1=道の外
     const xs = px + dx * off;                        // 大きな起伏は道に沿って(横傾きを抑える)
     const steep = mode === 'steep';                  // ダウンヒル: 山道をさらに急な斜面にする
-    let h = (steep ? -0.16 : -0.09) * u;              // 全体にやや急な下り坂(スピードが乗りやすい)
-    h += (steep ? 11 : 7) * noise(xs * 0.0045 + 11.3, u * 0.0045);
-    h += 2 * noise(xs * 0.014 + 3.1, u * 0.014 + 7.7);
-    h += 0.7 * noise(xs * 0.045 + 9.2, u * 0.045 + 2.2);
+    const slopeK = steep ? -0.16 : -0.09, hillK = steep ? 11 : 7;
+    const baseAt = xx => slopeK * u + hillK * noise(xx * 0.0045 + 11.3, u * 0.0045) + 2 * noise(xx * 0.014 + 3.1, u * 0.014 + 7.7) + 0.7 * noise(xx * 0.045 + 9.2, u * 0.045 + 2.2);
+    let h = baseAt(xs);                               // 全体にやや急な下り坂(スピードが乗りやすい)
     const rough = 0.2 + 0.8 * off;
     h += rough * (0.2 * noise(x * 0.17 + 5.5, u * 0.17 + 1.3) + 0.07 * noise(x * 0.41 + 1.1, u * 0.41 + 8.8));
-    // コーナーのバンク(外側の壁)
-    if (ad < 8) {
-      let kn = pathCurv(u) / 0.06; kn = kn > 1 ? 1 : kn < -1 ? -1 : kn;
-      const outside = dx < 0 ? kn : -kn;
-      if (outside > 0) {
-        const q = (ad - 3.4) / 1.5;
-        h += 1.0 * outside * Math.exp(-q * q) * (1 - sstep(5, 7.2, ad));
+    // コーナーのバンク(外側の走れる壁): 道の高さ(href)から、外側へなだらかに立ち上がる斜面を作る。
+    // もとの地形のくぼみ・起伏は壁の範囲では置き換えるので、道から壁へ段差なくつながる。
+    // 曲がりのきつさを広めに(前後6m)測るので、壁はコーナー全体に沿って長く続く
+    if (ad < 10) {
+      let kn = (pathX(u + 6) - 2 * px + pathX(u - 6)) / 0.32; kn = kn > 1 ? 1 : kn < -1 ? -1 : kn;
+      const outside = dx < 0 ? kn : -kn;               // 曲がりの外側だけ
+      if (outside > 0.05) {
+        const w = Math.min(1, outside * 1.6) * sstep(1.2, 2.6, ad) * (1 - sstep(8.2, 10, ad));
+        const wall = (steep ? 1.8 : 1.5) * outside * sstep(2.4, 6.8, ad);
+        h += w * ((baseAt(px) + wall) - h);
       }
     }
     const k = Math.floor(u / FSEG);
@@ -357,11 +367,12 @@ const World = (function () {
       shared.mat.onBeforeCompile = sh => {
         Object.assign(sh.uniforms, tu);
         sh.vertexShader = sh.vertexShader
-          .replace('#include <common>', '#include <common>\nvarying vec3 vLP;')
-          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP = position;');
+          .replace('#include <common>', '#include <common>\nvarying vec3 vLP;\nvarying vec3 vLN;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP = position;\nvLN = normal;');
         sh.fragmentShader = sh.fragmentShader
           .replace('#include <common>', `#include <common>
 varying vec3 vLP;
+varying vec3 vLN;
 uniform sampler2D tBark, tBroad, tPine;
 uniform vec3 aBark, aBroad, aPine;
 uniform float uOn;`)
@@ -370,10 +381,11 @@ if (uOn > 0.5) {
   float rg = vColor.r / max(vColor.g, 0.001);
   float wTrunk = smoothstep(0.85, 1.05, rg);                   // 幹(茶色)
   float wBroad = (1.0 - wTrunk) * smoothstep(0.42, 0.52, rg);  // 広葉樹(黄緑)
-  vec2 uv = vec2(vLP.x + vLP.z * 0.7, vLP.y * 0.9 + vLP.z * 0.3);
-  vec3 dB = texture2D(tBark, vec2(uv.x * 1.6, uv.y * 0.55)).rgb / aBark;
-  vec3 dL = texture2D(tBroad, uv * 0.55).rgb / aBroad;
-  vec3 dP = texture2D(tPine, uv * 0.7).rgb / aPine;
+  vec3 tw = pow(abs(normalize(vLN)), vec3(4.0)); tw /= (tw.x + tw.y + tw.z);   // 3方向から貼って、面の向きによる引き伸ばしをなくす
+  vec2 uvX = vLP.zy, uvY = vLP.xz, uvZ = vLP.xy;
+  vec3 dB = texture2D(tBark, vec2(vLP.x + vLP.z * 0.7, vLP.y * 0.9) * vec2(1.6, 0.55)).rgb / aBark;
+  vec3 dL = (texture2D(tBroad, uvX * 0.55).rgb * tw.x + texture2D(tBroad, uvY * 0.55).rgb * tw.y + texture2D(tBroad, uvZ * 0.55).rgb * tw.z) / aBroad;
+  vec3 dP = (texture2D(tPine, uvX * 0.7).rgb * tw.x + texture2D(tPine, uvY * 0.7).rgb * tw.y + texture2D(tPine, uvZ * 0.7).rgb * tw.z) / aPine;
   vec3 dt = mix(mix(dP, dL, wBroad), dB, wTrunk);
   float k = 1.0 - smoothstep(60.0, 170.0, length(vLP));
   diffuseColor.rgb *= mix(vec3(1.0), dt, 0.8);
@@ -464,6 +476,7 @@ vec3 detail(sampler2D t, vec3 avg, vec2 q){
       const forest = 0.12 + 0.88 * sstep(-0.25, 0.4, bio);
       const roll = rnd();
       const clear = mode === 'park' ? sstep(12, 19, ad) : sstep(5.5, 11, ad);
+      if (onBerm(wx, u)) continue;
       if (roll > 0.45 * forest * clear + 0.03 * clear) continue;
       const h = height(wx, wz);
       const nrm = normal(wx, wz, new THREE.Vector3());
@@ -478,6 +491,7 @@ vec3 detail(sampler2D t, vec3 avg, vec2 q){
       const u = -wz, ad = Math.abs(wx - pathX(u));
       const roll = rnd();
       const edge = mode === 'park' ? sstep(11, 17, ad) * 0.6 : sstep(3.6, 7, ad);
+      if (onBerm(wx, u)) continue;
       if (roll > (0.16 + 0.2 * (1 - sstep(-0.2, 0.5, biome(wx, u)))) * edge) continue;
       const s = 0.35 + Math.pow(rnd(), 2.2) * 1.5;
       const h = height(wx, wz);
