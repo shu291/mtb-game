@@ -334,6 +334,52 @@ const World = (function () {
     const rgFlat = rg.index ? rg.toNonIndexed() : rg; rgFlat.computeVertexNormals();   // 面ごとに法線 = ゴツゴツした見た目
     shared.pine = pine; shared.round = round; shared.rock = rgFlat;
     shared.mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    // 木の質感: 樹皮・広葉樹の葉・マツの葉の写真を、木の中の座標で貼る。頂点色の比(幹=赤っぽい/広葉樹=黄緑/マツ=濃い緑)で振り分け、
+    // 色は頂点色のまま「写真の明るさのムラ」だけを掛ける。画像が読めなければ従来の単色
+    {
+      const tu = { tBark: { value: null }, tBroad: { value: null }, tPine: { value: null },
+        aBark: { value: new THREE.Vector3(1, 1, 1) }, aBroad: { value: new THREE.Vector3(1, 1, 1) }, aPine: { value: new THREE.Vector3(1, 1, 1) }, uOn: { value: 0 } };
+      let n = 0;
+      const load = (name, key, avgKey) => {
+        const im = new Image();
+        im.onload = () => {
+          const cv = document.createElement('canvas'); cv.width = cv.height = 16;
+          const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0, 16, 16);
+          const d = cx.getImageData(0, 0, 16, 16).data; let r = 0, g = 0, b = 0;
+          for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+          const m = d.length / 4 * 255; tu[avgKey].value.set(r / m, g / m, b / m);
+          const tex = new THREE.Texture(im); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 4; tex.needsUpdate = true;
+          tu[key].value = tex; if (++n === 3) tu.uOn.value = 1;
+        };
+        im.src = 'img/' + name + '.jpg';
+      };
+      load('bark', 'tBark', 'aBark'); load('leaf-broad', 'tBroad', 'aBroad'); load('leaf-pine', 'tPine', 'aPine');
+      shared.mat.onBeforeCompile = sh => {
+        Object.assign(sh.uniforms, tu);
+        sh.vertexShader = sh.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vLP;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP = position;');
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', `#include <common>
+varying vec3 vLP;
+uniform sampler2D tBark, tBroad, tPine;
+uniform vec3 aBark, aBroad, aPine;
+uniform float uOn;`)
+          .replace('#include <color_fragment>', `#include <color_fragment>
+if (uOn > 0.5) {
+  float rg = vColor.r / max(vColor.g, 0.001);
+  float wTrunk = smoothstep(0.85, 1.05, rg);                   // 幹(茶色)
+  float wBroad = (1.0 - wTrunk) * smoothstep(0.42, 0.52, rg);  // 広葉樹(黄緑)
+  vec2 uv = vec2(vLP.x + vLP.z * 0.7, vLP.y * 0.9 + vLP.z * 0.3);
+  vec3 dB = texture2D(tBark, vec2(uv.x * 1.6, uv.y * 0.55)).rgb / aBark;
+  vec3 dL = texture2D(tBroad, uv * 0.55).rgb / aBroad;
+  vec3 dP = texture2D(tPine, uv * 0.7).rgb / aPine;
+  vec3 dt = mix(mix(dP, dL, wBroad), dB, wTrunk);
+  float k = 1.0 - smoothstep(60.0, 170.0, length(vLP));
+  diffuseColor.rgb *= mix(vec3(1.0), dt, 0.8);
+}`);
+      };
+    }
     shared.terrainMat = new THREE.MeshLambertMaterial({ vertexColors: true });
     // 地面の質感: AI生成の写真テクスチャ(土・草・ガレ場)を世界座標で敷く。色味はゲーム側の頂点色のまま、
     // 「写真の明るさのムラ(平均で割ったもの)」だけを掛けるので、朝・夕方の光や道/草の塗り分けはそのまま効く。
