@@ -440,7 +440,6 @@ function makeBike() {
     } else if (!s.wasGround) {
       const hard = s.lastImpact;
       s.events.push({ type: 'land', impact: hard, air: s.airTime, pitch: s.pitchSum, yaw: s.yawSum });
-      if (hard > 10.5 && !s.crashed) crash('強く落ちすぎた！');
       s.airTime = 0; s.pitchSum = 0; s.yawSum = 0;
     }
     s.wasGround = anyGround;
