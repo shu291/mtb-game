@@ -16,16 +16,21 @@ function makeModel(jerseyCol, frameCol) {
     frame: new THREE.MeshLambertMaterial({ color: frameCol === undefined ? 0xff8a3d : frameCol }),
     dark: new THREE.MeshLambertMaterial({ color: 0x1b1b1f }),
     metal: new THREE.MeshLambertMaterial({ color: 0xb8bcc4 }),
-    tire: new THREE.MeshLambertMaterial({ color: 0x15151a }),
+    tire: new THREE.MeshLambertMaterial({ color: 0x2a2a30, emissive: 0x0b0b0e }),
     jersey: new THREE.MeshLambertMaterial({ color: jerseyCol === undefined ? 0x2d6cdf : jerseyCol }),
     pants: new THREE.MeshLambertMaterial({ color: 0x22252e }),
     skin: new THREE.MeshLambertMaterial({ color: 0xe8b999 }),
     helmet: new THREE.MeshLambertMaterial({ color: 0xf4f1ea }),
     visor: new THREE.MeshLambertMaterial({ color: 0x2b2d36 }),
     shoe: new THREE.MeshLambertMaterial({ color: 0xe9e9ee }),
-    glove: new THREE.MeshLambertMaterial({ color: 0x191919 }),
+    glove: new THREE.MeshLambertMaterial({ color: 0x3c3f4a }),
+    grip: new THREE.MeshLambertMaterial({ color: 0x161618 }),
     fork: new THREE.MeshLambertMaterial({ color: 0xd9a441 }),
+    rotor: new THREE.MeshLambertMaterial({ color: 0x9aa0aa }),
+    accent: new THREE.MeshLambertMaterial({ color: 0xff8a3d }),
+    lens: new THREE.MeshBasicMaterial({ color: 0x9fe8c8 }),
   };
+  const knobGeo = new THREE.BoxGeometry(0.03, 0.024, 0.026);
   const cylG = new THREE.CylinderGeometry(1, 1, 1, 8);
 
   function shadowOn(o) { o.castShadow = true; return o; }
@@ -80,6 +85,23 @@ function makeModel(jerseyCol, frameCol) {
     for (let i = 0; i < 6; i++) { const sp = new THREE.Mesh(spokeGeo, M.metal); sp.rotation.x = i * Math.PI / 6; g.add(sp); }
     const mark = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.05, 0.05), new THREE.MeshLambertMaterial({ color: 0xffd166 }));
     mark.position.set(0, 0.26, 0); g.add(mark);
+    // タイヤのブロック(3列・互い違い)。胸視点で前輪がアップになるので凸凹を付ける
+    const NK = 26, knobs = new THREE.InstancedMesh(knobGeo, M.tire, NK * 3), d = new THREE.Object3D();
+    let ki = 0;
+    for (let c = 0; c < 3; c++) for (let i = 0; i < NK; i++) {
+      const a = (i + (c === 1 ? 0.5 : 0)) / NK * Math.PI * 2;
+      d.position.set((c - 1) * 0.034, Math.cos(a) * 0.351, Math.sin(a) * 0.351);
+      d.rotation.set(a, 0, (c - 1) * -0.4); d.updateMatrix(); knobs.setMatrixAt(ki++, d.matrix);
+    }
+    g.add(knobs);
+    // ディスクブレーキのローター(くり抜き穴つき)
+    const rotor = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.098, 0.004, 24), M.rotor);
+    rotor.rotation.z = Math.PI / 2; rotor.position.x = -0.045; g.add(rotor);
+    const rotorHole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.006, 12), M.dark);
+    rotorHole.rotation.z = Math.PI / 2; rotorHole.position.x = -0.045; g.add(rotorHole);
+    // リムのデカール(蛍光色の帯)
+    const decal = new THREE.Mesh(new THREE.TorusGeometry(0.262, 0.0065, 4, 28, 0.9), M.accent);
+    decal.rotation.y = Math.PI / 2; g.add(decal);
     return g;
   }
   const rearWheel = makeWheel(); rearG.add(rearWheel);
@@ -89,7 +111,7 @@ function makeModel(jerseyCol, frameCol) {
   const steerAxis = new V().copy(P.headBot).sub(P.headTop).normalize();
   const forkL = tube(fork, M.fork, 0.017), forkR = tube(fork, M.fork, 0.017);
   const bar = tube(fork, M.dark, 0.012);
-  const gripL = tube(fork, M.glove, 0.017), gripR = tube(fork, M.glove, 0.017);
+  const gripL = tube(fork, M.grip, 0.017), gripR = tube(fork, M.grip, 0.017);
   const stem = tube(fork, M.dark, 0.016);
   {
     const barC = new V(0, 0.07, 0), barL = new V(-0.37, 0.07, 0), barR = new V(0.37, 0.07, 0);
@@ -98,8 +120,38 @@ function makeModel(jerseyCol, frameCol) {
     link(gripL, barL, new V(-0.46, 0.07, 0)); link(gripR, barR, new V(0.46, 0.07, 0));
   }
   const frontAxleLocal = new V().copy(P.frontAxle).sub(P.headTop);
-  link(forkL, new V(-0.04, -0.2, -0.05), frontAxleLocal.clone().add(new V(-0.045, 0, 0)));
-  link(forkR, new V(0.04, -0.2, -0.05), frontAxleLocal.clone().add(new V(0.045, 0, 0)));
+  {
+    const aL = frontAxleLocal.clone().add(new V(-0.045, 0, 0)), aR = frontAxleLocal.clone().add(new V(0.045, 0, 0));
+    const tL = new V(-0.04, -0.2, -0.05), tR = new V(0.04, -0.2, -0.05);
+    link(forkL, tL, aL); link(forkR, tR, aR);
+    // サスペンションフォーク: 上は金色のスタンション、下は太いロアレッグ
+    link(tube(fork, M.dark, 0.026), tL.clone().lerp(aL, 0.5), aL);
+    link(tube(fork, M.dark, 0.026), tR.clone().lerp(aR, 0.5), aR);
+    const crown = shadowOn(new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.04, 0.06), M.dark));
+    crown.position.set(0, -0.2, -0.05); fork.add(crown);
+    const arch = shadowOn(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, 0.03), M.dark));
+    arch.position.set(0, -0.36, -0.06); fork.add(arch);
+    // ステム(ハンドルを留める箱)・ヘッドセットのキャップ・サイクルコンピューター
+    const stemBox = shadowOn(new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.045, 0.075), M.dark));
+    stemBox.position.set(0, 0.045, -0.025); fork.add(stemBox);
+    const cap = shadowOn(new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.02, 12), M.accent));
+    cap.position.set(0, 0.0, 0.01); fork.add(cap);
+    const comp = shadowOn(new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.022, 0.05), M.dark));
+    comp.position.set(-0.115, 0.09, -0.02); comp.rotation.x = 0.35; fork.add(comp);
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.058, 0.034), M.lens);
+    screen.rotation.x = -Math.PI / 2 + 0.35; screen.position.set(-0.115, 0.1025, -0.022); fork.add(screen);
+    // ブレーキレバー(指をかける)とクランプ
+    for (const sd of [-1, 1]) {
+      link(tube(fork, M.metal, 0.0085), new V(sd * 0.355, 0.075, -0.005), new V(sd * 0.31, 0.058, -0.135));
+      const cl = shadowOn(new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.034, 0.03), M.dark));
+      cl.position.set(sd * 0.355, 0.07, -0.015); fork.add(cl);
+      const endCap = shadowOn(new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.012, 10), M.accent));
+      endCap.rotation.z = Math.PI / 2; endCap.position.set(sd * 0.466, 0.07, 0); fork.add(endCap);
+    }
+    // ブレーキホース
+    link(tube(fork, M.dark, 0.005), new V(-0.31, 0.058, -0.1), new V(-0.04, -0.02, 0.0));
+    link(tube(fork, M.dark, 0.005), new V(-0.04, -0.02, 0.0), new V(-0.03, -0.2, -0.04));
+  }
 
   /* ---------- ライダー ---------- */
   const torso = tube(riderGroup, M.jersey, 0.13);
@@ -117,6 +169,20 @@ function makeModel(jerseyCol, frameCol) {
     upperL: tube(riderGroup, M.jersey, 0.047), upperR: tube(riderGroup, M.jersey, 0.047),
     foreL: tube(riderGroup, M.skin, 0.038), foreR: tube(riderGroup, M.skin, 0.038),
   };
+  // グローブ: 手のひら+指(グリップに巻く)+親指+手首のカフ。胸視点でいちばん近くに見える部分
+  function makeHand(sd) {
+    const h = new THREE.Group();
+    const box = (w, hh, d, x, y, z, mat, rz) => { const m = shadowOn(new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), mat || M.glove)); m.position.set(x, y, z); if (rz) m.rotation.z = rz; h.add(m); return m; };
+    box(0.098, 0.05, 0.1, 0, 0.034, 0.02);                  // 手のひら(グリップの上〜手前)
+    box(0.092, 0.07, 0.032, 0, 0.0, -0.045);                // 指(グリップの前側に回る)
+    box(0.09, 0.026, 0.056, 0, -0.04, -0.02);               // 指先(グリップの下に回る)
+    box(0.03, 0.03, 0.07, -sd * 0.056, 0.012, 0.0);         // 親指
+    box(0.1, 0.016, 0.1, 0, 0.062, 0.03, M.accent);         // 甲のワンポイント
+    return h;
+  }
+  const handMeshL = makeHand(-1), handMeshR = makeHand(1);
+  riderGroup.add(handMeshL, handMeshR);
+  const cuffL = tube(riderGroup, M.glove, 0.046), cuffR = tube(riderGroup, M.glove, 0.046);
   const shoeL = shadowOn(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.07, 0.24), M.shoe));
   const shoeR = shadowOn(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.07, 0.24), M.shoe));
   riderGroup.add(shoeL, shoeR);
@@ -224,7 +290,7 @@ function makeModel(jerseyCol, frameCol) {
     neck.position.set(0, shY + 0.17 - sup * 0.1, shZ - 0.07 - sup * 0.08);
     neck.rotation.set(sup * 0.5, g('lookback') * Math.PI * side, 0);
     // 手: ハンドル(フォーク座標→フレーム座標)
-    const barAt = sd => new V(sd * 0.44, 0.07, 0).applyMatrix4(fork.matrix).applyMatrix4(bikeG.matrix);
+    const barAt = sd => new V(sd * 0.418, 0.07, 0).applyMatrix4(fork.matrix).applyMatrix4(bikeG.matrix);
     handL.copy(barAt(-1)); handR.copy(barAt(1));
     const free = Math.max(g('nohand'), tk, Math.min(1, Math.abs(Math.sin((p.barspin || 0) / 2)) * 3 * ((p.barspin || 0) > 0.2 ? 1 : 0)));
     SIDE_FOOT(-0.58, 0.32 + tk * -0.2, -0.08 + tk * 0.15, free, handL);
@@ -246,7 +312,14 @@ function makeModel(jerseyCol, frameCol) {
     legIK(hipR, pedR, limbs.thighR, limbs.shinR, shoeR);
     armIK(shL, handL, limbs.upperL, limbs.foreL, -1);
     armIK(shR, handR, limbs.upperR, limbs.foreR, 1);
+    // グローブ(ハンドルと同じ向き)と手首のカフ
+    _qa.copy(bikeG.quaternion).multiply(fork.quaternion);
+    handMeshL.position.copy(handL); handMeshL.quaternion.copy(_qa);
+    handMeshR.position.copy(handR); handMeshR.quaternion.copy(_qa);
+    link(cuffL, handL, tmp.copy(handL).lerp(j1c.copy(handL).add(armDirL), 1));
+    link(cuffR, handR, tmp.copy(handR).lerp(j1c.copy(handR).add(armDirR), 1));
   }
+  const j1c = new V(), armDirL = new V(), armDirR = new V();
   function legIK(h, p, thigh, shin, shoe) {
     ik(h, p, 0.43, 0.43, bendLeg, j1);
     link(thigh, h, j1); link(shin, j1, p);
@@ -256,8 +329,11 @@ function makeModel(jerseyCol, frameCol) {
     bendArm.set(side * 0.7, -0.3, 0.2);
     ik(sh, hand, 0.30, 0.30, bendArm, j2);
     link(up_, sh, j2); link(fore, j2, hand);
+    (side < 0 ? armDirL : armDirR).copy(j2).sub(hand).normalize().multiplyScalar(0.1);   // 手首から肘の向きへ10cm(カフの長さ)
   }
 
+  // 胸視点: カメラが胸の位置に来るので、胴体と頭は消して、腕・手・ハンドル・前輪だけ見せる
+  function setChest(on) { torso.visible = !on; neck.visible = !on; }
   function detachRider(scene) { riderDetached = true; scene.attach(riderGroup); }
   function attachRider() {
     riderDetached = false;
@@ -266,6 +342,6 @@ function makeModel(jerseyCol, frameCol) {
   }
   function addTo(scene) { scene.add(root); }
 
-  return { root, riderGroup, update, detachRider, attachRider, addTo, get detached() { return riderDetached; } };
+  return { root, riderGroup, setChest, update, detachRider, attachRider, addTo, get detached() { return riderDetached; } };
 }
 const Model = makeModel();

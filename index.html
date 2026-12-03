@@ -117,6 +117,7 @@
   #touch button{width:68px;height:68px;border-radius:50%;padding:0;font-size:var(--fs-sm);font-weight:700;touch-action:none;background:color-mix(in srgb,var(--bg) 55%,transparent);color:var(--text);border:1px solid color-mix(in srgb,var(--text) 25%,transparent);backdrop-filter:blur(6px)}
   #touch button.big{background:color-mix(in srgb,var(--primary) 45%,transparent)}
   #touch button.on{background:var(--primary);color:var(--on-primary)}
+  #vig{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at 50% 46%,transparent 52%,rgba(8,6,4,.55) 100%)}
   #tutil{position:fixed;z-index:6;top:calc(132px + var(--safe-t));right:var(--sp-4);display:none;gap:var(--sp-2)}
   #tutil button{width:44px;height:44px;border-radius:50%;padding:0;font-size:var(--fs-lg);background:color-mix(in srgb,var(--bg) 55%,transparent);color:var(--text);border:1px solid color-mix(in srgb,var(--text) 25%,transparent);touch-action:none}
   #dpad{position:relative;width:168px;height:168px;border-radius:50%;touch-action:none;pointer-events:auto;background:color-mix(in srgb,var(--bg) 45%,transparent);border:1px solid color-mix(in srgb,var(--text) 25%,transparent);backdrop-filter:blur(6px)}
@@ -160,10 +161,11 @@
 </div>
 <div class="hud" id="trickLive"><div class="tl-names" id="tlNames"></div><div class="tl-mult" id="tlMult"></div></div>
 <div class="hud" id="boostFx"></div>
+<div id="vig"></div>
 <canvas class="hud" id="speedfx" style="inset:0;width:100%;height:100%;pointer-events:none"></canvas>
 <div class="hud" id="toast"></div>
 <div class="hud" id="cursormsg"></div>
-<div class="hud corner" id="corner">W こぐ ・ S ブレーキ(長押しでバック) ・ A/D ハンドル ・ Space ジャンプ<br>空中: 方向キー=回転 ・ Shift/Space+方向=ポーズ ・ ちょん押し=バースピン/ウィップ<br>Tab 技の一覧 ・ R やり直し ・ V 視点 ・ U 音 ・ P 停止</div>
+<div class="hud corner" id="corner">W こぐ ・ S ブレーキ(長押しでバック) ・ A/D ハンドル ・ Space ジャンプ<br>空中: 方向キー=回転 ・ Shift/Space+方向=ポーズ ・ ちょん押し=バースピン/ウィップ<br>Tab 技の一覧 ・ R やり直し ・ V 胸視点 ・ U 音 ・ P 停止</div>
 
 <div id="crash"><h2>ころんだ！</h2><p id="crashmsg"></p></div>
 <div id="fade"></div>
@@ -186,7 +188,7 @@
       <div><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> ハンドル</div>
       <div><kbd>Space</kbd> 押してしゃがみ、離してジャンプ</div>
       <div><kbd>Q</kbd> 地面でウィリー ・ <kbd>E</kbd>+<kbd>S</kbd> ストッピー</div>
-      <div><kbd>R</kbd> やり直し ・ <kbd>V</kbd> 視点 ・ <kbd>P</kbd> 停止 ・ <kbd>U</kbd> 音</div>
+      <div><kbd>R</kbd> やり直し ・ <kbd>V</kbd> 胸視点 ・ <kbd>P</kbd> 停止 ・ <kbd>U</kbd> 音</div>
     </div>
     <div class="combo-box">
       <b>空中の技は、基本操作の組み合わせだけで出ます</b>（飛んだら、いったんキーを離してから）
@@ -249,21 +251,21 @@
 </div>
 <div id="loading">コースを作っています…</div>
 
-<div id="tutil"><button data-u="pause" aria-label="一時停止">⏸</button><button data-u="reset" aria-label="やり直し">↺</button></div>
+<div id="tutil"><button data-u="pause" aria-label="一時停止">⏸</button><button data-u="reset" aria-label="やり直し">↺</button><button data-u="view" aria-label="胸視点">👁</button></div>
 <div id="touch">
   <div class="grp"><div id="dpad" aria-label="十字キー"><i class="u">▲</i><i class="l">◀</i><i class="r">▶</i><i class="d">▼</i></div></div>
   <div class="grp r"><button data-k="sprint">ダッシュ</button><button data-k="hop">ジャンプ</button><button data-k="brake">ブレーキ</button><button data-k="pedal" class="big">こぐ</button></div>
 </div>
 
 <script src="js/vendor/three.min.js"></script>
-<script src="js/world.js?v=35"></script>
-<script src="js/bike.js?v=35"></script>
-<script src="js/model.js?v=35"></script>
-<script src="js/tricks.js?v=35"></script>
+<script src="js/world.js?v=36"></script>
+<script src="js/bike.js?v=36"></script>
+<script src="js/model.js?v=36"></script>
+<script src="js/tricks.js?v=36"></script>
 <script src="js/vendor/peerjs.min.js"></script>
 <script src="js/turn-config.js"></script>
-<script src="js/audio.js?v=35"></script>
-<script src="js/net.js?v=35"></script>
-<script src="js/main.js?v=35"></script>
+<script src="js/audio.js?v=36"></script>
+<script src="js/net.js?v=36"></script>
+<script src="js/main.js?v=36"></script>
 </body>
 </html>

@@ -335,6 +335,29 @@ const World = (function () {
     shared.pine = pine; shared.round = round; shared.rock = rgFlat;
     shared.mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     shared.terrainMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    // 地面の細かい模様: 世界座標のノイズで土・草の濃淡と小石を足す(近くだけ細かく、遠くはなめらかに)。
+    // 胸視点は地面が目の前を流れるので、これがないとスピード感が出ない
+    shared.terrainMat.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>
+varying vec3 vWP;
+float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+{
+  vec2 q = vWP.xz;
+  float near = 1.0 - smoothstep(8.0, 55.0, length(vWP - cameraPosition));
+  float coarse = vn(q * 0.35) * 0.55 + vn(q * 1.3) * 0.45;
+  float fine = vn(q * 5.0) * 0.5 + vn(q * 17.0) * 0.5;
+  float m = 0.84 + 0.32 * coarse + (fine - 0.5) * 0.26 * near;
+  float peb = step(0.9, vn(q * 23.0)) * near;              // 小石
+  diffuseColor.rgb = diffuseColor.rgb * m + peb * vec3(0.16, 0.15, 0.14);
+}`);
+    };
     shared.rockMat = new THREE.MeshLambertMaterial({ color: 0x8c8884 });
     shared.ready = true;
   }
