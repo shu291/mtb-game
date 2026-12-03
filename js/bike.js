@@ -94,7 +94,9 @@ function makeBike() {
     {
       const rx = -tF.z, rz = tF.x;                      // タイヤ進行方向(水平)に対する右
       const nl = tN.x * rx + tN.z * rz;
-      tN.x -= rx * nl * 0.55; tN.z -= rz * nl * 0.55; tN.normalize();
+      // 壁(バンク・ウォールライド)のような急な横傾きでは弱めない(弱めると壁に支えられず滑り落ちる)
+      const kk = 0.55 * (1 - World.sstep(0.3, 0.6, Math.abs(nl)));
+      tN.x -= rx * nl * kk; tN.z -= rz * nl * kk; tN.normalize();
     }
     // 実際の車軸位置と接地点
     tB.copy(tA).addScaledVector(up, c);
@@ -335,7 +337,10 @@ function makeBike() {
       const e = Math.atan2(Fr, Math.max(Fu, 60));
       const tq = clamp(3800 * e - 330 * wRoll, -1900, 1900);
       T.addScaledVector(fwd, tq);
-      if (Math.abs(s.rollLean) > 1.08) { s.lowside += dt; if (s.lowside > 0.22) crash('バランスを崩した！'); }
+      // 傾きすぎの判定は「地面に対する傾き」で行う(壁を走っているときは、壁と同じ角度に傾いていて当たり前)
+      World.normal(s.pos.x, s.pos.z, tN);
+      const relLean = Math.asin(clamp(-right.dot(tN), -1, 1));
+      if (Math.abs(relLean) > 1.08) { s.lowside += dt; if (s.lowside > 0.22) crash('バランスを崩した！'); }
       else s.lowside = Math.max(0, s.lowside - dt);
     }
     // ----- 横滑り止め(ESC) -----
