@@ -93,7 +93,7 @@
   document.querySelectorAll('#tutil button').forEach(b => {
     b.addEventListener('pointerdown', e => {
       e.preventDefault(); Sound.start();
-      const code = b.dataset.u === 'pause' ? 'KeyP' : 'KeyR';
+      const code = b.dataset.u === 'pause' ? 'KeyP' : b.dataset.u === 'view' ? 'KeyV' : 'KeyR';
       dispatchEvent(new KeyboardEvent('keydown', { code })); dispatchEvent(new KeyboardEvent('keyup', { code }));
     });
   });
@@ -288,11 +288,12 @@
   }
 
   /* ---------- カメラ ---------- */
-  const cam = { yaw: 0, y: 0, ly: 0, init: false, shake: 0, fov: 68, dist: 4.4 };
+  const cam = { yaw: 0, y: 0, ly: 0, init: false, shake: 0, fov: 68, dist: 4.4, cq: new THREE.Quaternion(), chestOn: false, cy: 0.46, cz: -0.08, tilt: 0.46, fovBase: 82 };   // 胸のカメラ(車体座標のy,z)・下向き角・基本の視野
   const camPos = new V(), look = new V(), fwdH = new V();
-  const _f = new V(), _u = new V(), _qq = new THREE.Quaternion(), _m = new THREE.Matrix4();
+  const _f = new V(), _u = new V(), _cu = new V(), _qq = new THREE.Quaternion(), _m = new THREE.Matrix4();
   function angDiff(a, b) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
   /* ---------- スピード線(画面のふちに流れる線。ダッシュで強く) ---------- */
+  const vig = $('vig');
   const fxc = $('speedfx'), fxg = fxc.getContext('2d');
   const fxLines = Array.from({ length: 46 }, () => ({ a: Math.random() * 6.283, r: Math.random(), l: 0.3 + Math.random() * 0.5, v: 0.8 + Math.random() }));
   let fxI = 0;
@@ -325,23 +326,34 @@
     cam.ly += (s.pos.y - cam.ly) * (1 - Math.exp(-9 * dt));
     fwdH.set(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw));
     const speed = s.speed;
-    const targetFov = 66 + clamp(speed, 0, 28) * 1.1 + (game.fpv ? 12 : 0) + (s.sprinting && speed > 6 ? 10 : 0);   // ダッシュ中は視野を広げて速く見せる
+    const chest = game.fpv && !s.crashed && !split.on;           // 胸視点(Vキー)。転んだら自動で三人称に戻る
+    let targetFov = 66 + clamp(speed, 0, 28) * 1.1 + (s.sprinting && speed > 6 ? 10 : 0);   // ダッシュ中は視野を広げて速く見せる
+    if (chest) {
+      // 胸に付けたカメラの広角。手とタイヤが画面の端まで入るよう、横の視野が約100°以上になる縦の視野にする
+      const need = 2 * Math.atan(Math.tan(50 * Math.PI / 180) / Math.max(camera.aspect, 0.5)) * 57.3;
+      targetFov = clamp(Math.max(cam.fovBase + clamp(speed, 0, 25) * 0.55 + (s.sprinting && speed > 6 ? 5 : 0), need), 70, 100);
+    }
     cam.fov += (targetFov - cam.fov) * (1 - Math.exp(-3 * dt));
-    if (Math.abs(camera.fov - cam.fov) > 0.05) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
+    const wantNear = chest ? 0.04 : 0.1;
+    if (Math.abs(camera.fov - cam.fov) > 0.05 || camera.near !== wantNear) { camera.fov = cam.fov; camera.near = wantNear; camera.updateProjectionMatrix(); }
     cam.shake *= Math.exp(-5 * dt);
     updateSpeedFx(s, dt);
-    const sh = cam.shake + clamp(speed - 8, 0, 14) * 0.0016 * (0.4 + 0.6 * World.offTrail(s.pos.x, s.pos.z)) + (game.fpv ? 0.004 : 0);
+    const sh = cam.shake + clamp(speed - 8, 0, 14) * 0.0016 * (0.4 + 0.6 * World.offTrail(s.pos.x, s.pos.z)) + (chest ? 0.003 : 0);
 
-    if (game.fpv && !s.crashed) {
-      _v.set(0, 0.62, -0.28 - s.shift).applyQuaternion(s.q).add(s.pos);
+    if (chest) {
+      // 胸の位置(ハンドルの後ろ・少し上)に固定。体重移動(shift)にも付いていく
+      _v.set(0, cam.cy, cam.cz - s.shift).applyQuaternion(s.q).add(s.pos);
       camera.position.copy(_v);
-      // 水平を少し保った視線
-      _u.set(0, 1, 0).lerp(_u.set(0, 1, 0).applyQuaternion(s.q), 0.35).normalize();
-      _f.set(0, 0, -1).applyQuaternion(s.q); _f.y = _f.y * 0.8 - 0.05;
-      look.copy(camera.position).addScaledVector(_f, 5);
-      camera.up.copy(_u);
-      camera.lookAt(look);
+      // 向きは車体に合わせて約20°下向き。ロールは水平へ4割寄せる(傾きすぎて酔わないように)。路面の細かい揺れはなめらかに
+      _f.set(0, -Math.sin(cam.tilt), -Math.cos(cam.tilt)).applyQuaternion(s.q);
+      _cu.set(0, 1, 0).applyQuaternion(s.q); _u.set(0, 0.6, 0).addScaledVector(_cu, 0.4).normalize();
+      look.copy(_v).add(_f);
+      _m.lookAt(_v, look, _u); _qq.setFromRotationMatrix(_m);
+      if (!cam.chestOn) { cam.cq.copy(_qq); cam.chestOn = true; }
+      cam.cq.slerp(_qq, 1 - Math.exp(-16 * dt));
+      camera.quaternion.copy(cam.cq);
     } else {
+      cam.chestOn = false;
       const dist = cam.dist + clamp(speed, 0, 22) * 0.06 + (s.sprinting ? 0.5 : 0) + (s.crashed ? 2.5 : 0);
       camPos.set(s.pos.x - fwdH.x * dist, cam.y + 1.55 + (s.crashed ? 0.9 : 0), s.pos.z - fwdH.z * dist);
       const gh = World.height(camPos.x, camPos.z) + 0.7;
@@ -358,8 +370,10 @@
     const d = sun.userData.dir;
     sun.position.set(s.pos.x + d.x * 150, s.pos.y + d.y * 150, s.pos.z + d.z * 150);
     sun.target.position.copy(s.pos);
-    Model.root.visible = !(game.fpv && !s.crashed) || true;
-    Model.riderGroup.visible = !(game.fpv && !s.crashed);
+    Model.root.visible = true;
+    Model.riderGroup.visible = true;
+    Model.setChest(chest);
+    vig.style.opacity = chest ? String(0.55 + clamp(speed / 22, 0, 1) * 0.45) : '0';   // 胸視点は周りを少し暗くして、速いほど視界がせばまる
   }
 
   /* ---------- イベント処理 ---------- */
