@@ -13,6 +13,27 @@ function makePattern(draw, repeatX, repeatY) {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(repeatX || 1, repeatY || 1); tex.anisotropy = 4;
   return tex;
 }
+// AI生成の写真(img/bike-*.jpg)が読めたら、模様をそれに差し替える。色は素材の color を掛けるので、写真は「明暗だけ」にして
+// (平均が約0.8になるよう揃える)、相手の色違いバイクでも色が変わるようにする。読めなければプログラムで描いた模様のまま
+const photoCache = {};
+function upgradeWithPhoto(tex, name, rx, ry) {
+  const apply = cv => { tex.image = cv; tex.repeat.set(rx, ry); tex.needsUpdate = true; };
+  if (photoCache[name]) { if (photoCache[name].cv) apply(photoCache[name].cv); else photoCache[name].wait.push(apply); return tex; }
+  const rec = photoCache[name] = { cv: null, wait: [apply] };
+  const im = new Image();
+  im.onload = () => {
+    const n = 256, cv = document.createElement('canvas'); cv.width = cv.height = n;
+    const g = cv.getContext('2d'); g.drawImage(im, 0, 0, n, n);
+    const d = g.getImageData(0, 0, n, n), px = d.data; let sum = 0;
+    for (let i = 0; i < px.length; i += 4) { px[i] = 0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2]; sum += px[i]; }
+    const k = 0.8 * 255 / (sum / (px.length / 4));
+    for (let i = 0; i < px.length; i += 4) { const v = Math.min(255, px[i] * k); px[i] = px[i + 1] = px[i + 2] = v; }
+    g.putImageData(d, 0, 0);
+    rec.cv = cv; rec.wait.forEach(f => f(cv)); rec.wait.length = 0;
+  };
+  im.src = 'img/' + name + '.jpg';
+  return tex;
+}
 const PAT = {
   // ジャージ: 細かいメッシュの穴 + 斜めのストライプ
   jersey: () => makePattern((g, n) => {
@@ -53,11 +74,11 @@ function makeModel(jerseyCol, frameCol) {
   const riderGroup = new THREE.Group(); frame.add(riderGroup);
 
   const M = {
-    frame: new THREE.MeshLambertMaterial({ color: frameCol === undefined ? 0xff8a3d : frameCol, map: PAT.frame() }),
+    frame: new THREE.MeshLambertMaterial({ color: frameCol === undefined ? 0xff8a3d : frameCol, map: upgradeWithPhoto(PAT.frame(), 'bike-frame', 1, 2) }),
     dark: new THREE.MeshLambertMaterial({ color: 0x1b1b1f }),
     metal: new THREE.MeshLambertMaterial({ color: 0xb8bcc4 }),
-    tire: new THREE.MeshLambertMaterial({ color: 0x2a2a30, emissive: 0x0b0b0e, map: PAT.tire() }),
-    jersey: new THREE.MeshLambertMaterial({ color: jerseyCol === undefined ? 0x2d6cdf : jerseyCol, map: PAT.jersey() }),
+    tire: new THREE.MeshLambertMaterial({ color: 0x2a2a30, emissive: 0x0b0b0e, map: upgradeWithPhoto(PAT.tire(), 'bike-tire', 5, 1) }),
+    jersey: new THREE.MeshLambertMaterial({ color: jerseyCol === undefined ? 0x2d6cdf : jerseyCol, map: upgradeWithPhoto(PAT.jersey(), 'bike-jersey', 2, 2) }),
     pants: new THREE.MeshLambertMaterial({ color: 0x22252e }),
     skin: new THREE.MeshLambertMaterial({ color: 0xe8b999 }),
     helmet: new THREE.MeshLambertMaterial({ color: 0xf4f1ea }),
