@@ -7,7 +7,7 @@
    ===================================================================== */
 const World = (function () {
   const CS = 32;                       // チャンク1辺(m)
-  const LOD_N = [32, 16, 8];           // 近い→遠い の分割数
+  const LOD_N = [48, 16, 8];           // 近い→遠い の分割数
   const perm = new Uint8Array(512);
   const GXT = [0.7071, -0.7071, 0.7071, -0.7071, 1, -1, 0, 0];
   const GYT = [0.7071, 0.7071, -0.7071, -0.7071, 0, 0, 1, -1];
@@ -83,7 +83,7 @@ const World = (function () {
     const t = u - u0;
     if (t < -1 || t > 46) return 0;
     const r = hash(k, 2, 12);
-    if (r < 0.40) {                     // キッカー(ジャンプ台) + 下り
+    if (r < 0.28) {                     // キッカー(ジャンプ台) + 下り
       const m = 1 - sstep(2.6, 4.0, ad);
       const big = hash(k, 3, 13) > 0.78;
       const L = big ? 9 : 7, H = big ? 2.3 : 1.5;
@@ -93,17 +93,72 @@ const World = (function () {
       const D = big ? 2.4 : 1.25, tt = t - L;
       if (tt > 0 && tt < 36) { const s = Math.sin(Math.PI * tt / 36); h -= D * s * s; }
       return h * m;
-    } else if (r < 0.66) {              // 連続うねり(ローラー)
+    } else if (r < 0.44) {              // 連続うねり(ローラー)
       const m = 1 - sstep(3.0, 4.6, ad);
       if (t < 0 || t > 24) return 0;
       const s = Math.sin(Math.PI * t / 6);
       return 0.65 * s * s * m;
-    } else if (r < 0.86) {              // ガレ場(ごつごつ)
+    } else if (r < 0.56) {              // ガレ場(ごつごつ)
       const m = 1 - sstep(3.5, 5.5, ad);
       const w = sstep(0, 3, t) * (1 - sstep(22, 27, t));
       return w * m * (0.42 * noise(x * 0.42 + 3.3, u * 0.42) + 0.07);
+    } else if (r < 0.80) {              // ドロップオフ: 木の台(デッキ)から2.7m飛び降りる
+      return dropH(t, ad, k);
     }
     return 0;
+  }
+  // ドロップオフの形: ゆるい上り(5m) → 平らな木のデッキ(6m) → 垂直に近い段差(1.4m) → 着地の下りが元の高さへ戻る(26m)
+  function dropH(t, ad, k) {
+    const m = 1 - sstep(2.8, 4.0, ad);
+    const deckH = 0.7 + 0.4 * hash(k, 4, 14), drop = 1.7 + 0.6 * hash(k, 5, 15);
+    let h;
+    if (t < 0) h = 0;
+    else if (t < 5) h = deckH * sstep(0, 5, t);
+    else if (t < 11) h = deckH;
+    else if (t < 12.4) h = deckH - (deckH + drop) * sstep(11, 12.4, t);
+    else if (t < 38.4) h = -drop * (0.5 * (1 + Math.cos(Math.PI * (t - 12.4) / 26)));
+    else h = 0;
+    return h * m;
+  }
+  // ドロップオフの木の板で描く範囲(デッキと段差の面)
+  function dropWood(x, u) {
+    if (mode !== 'trail' && mode !== 'steep') return 0;
+    const k = Math.floor(u / FSEG);
+    if (k < 1) return 0;
+    const u0 = k * FSEG + 8 + hash(k, 1, 11) * 16, t = u - u0;
+    if (t < 1 || t > 13.5 || hash(k, 2, 12) < 0.56 || hash(k, 2, 12) >= 0.80) return 0;
+    const ad = Math.abs(x - pathX(u));
+    return (1 - sstep(2.8, 3.8, ad)) * sstep(1, 3, t) * (1 - sstep(12.6, 13.4, t));
+  }
+
+
+  /* ---------- コーナーの壁: 土のバンク → 木のバーム → ウォールライド(急で高い木の壁) ----------
+     曲がりの外側にできる。種類は道に沿ってゆっくり変わる(woodness/wallness が連続で変わるので境目で段差ができない)。
+     height() と、色・木・岩の置き場所の判定が同じ式を使う */
+  function bermParams(u, outside, steep) {
+    const sel = noise(u * 0.011 + 77.7, 5.5);
+    const wood = sstep(-0.12, 0.08, sel);                       // 木の壁になる度合い
+    const wall = sstep(0.22, 0.42, sel) * sstep(0.5, 0.8, outside);   // ウォールライド(きつい曲がりだけ)
+    const sc = steep ? 1.2 : 1;
+    const H = (1.5 + 0.9 * wood + 0.8 * wall) * sc;              // 土1.5 → 木2.4 → ウォール3.2
+    const a0 = 2.4 - 0.4 * wall, a1 = 6.8 - 1.2 * wood - 1.4 * wall;   // 立ち上がりの始まりと終わり(壁ほど短く急)
+    const lip = a1 + 0.6 + 0.6 * (1 - wood);                     // 壁の天端(平ら)の終わり
+    const back = 2.0 - 1.0 * wood;                               // 裏側の落ち込みの幅(木は垂直に近い)
+    return { wood, wall, H, a0, a1, lip, back };
+  }
+  function bermShape(ad, outside, prm) {
+    return prm.H * outside * sstep(prm.a0, prm.a1, ad) * (1 - sstep(prm.lip, prm.lip + prm.back, ad));
+  }
+  // 木の板で描く範囲(0〜1): 木の壁の表面だけ
+  function bermWood(x, u) {
+    if (mode !== 'trail' && mode !== 'steep') return 0;
+    const px = pathX(u), dx = x - px, ad = dx < 0 ? -dx : dx;
+    if (ad > 9.5) return 0;
+    let kn = (pathX(u + 6) - 2 * px + pathX(u - 6)) / 0.32; kn = kn > 1 ? 1 : kn < -1 ? -1 : kn;
+    const outside = dx < 0 ? kn : -kn;
+    if (outside < 0.05) return 0;
+    const prm = bermParams(u, outside, mode === 'steep');
+    return prm.wood * sstep(0.05, 0.22, outside) * sstep(prm.a0 - 0.9, prm.a0 + 0.2, ad) * (1 - sstep(prm.lip + prm.back + 0.4, prm.lip + prm.back + 1.6, ad));
   }
 
   /* ---------- 高さ ---------- */
@@ -196,7 +251,7 @@ const World = (function () {
   function onBerm(wx, u) {
     if (mode === 'park' || mode === 'indoor') return false;
     const px = pathX(u), dx = wx - px;
-    if (Math.abs(dx) > 8.5) return false;
+    if (Math.abs(dx) > 11) return false;
     let kn = (pathX(u + 6) - 2 * px + pathX(u - 6)) / 0.32; kn = kn > 1 ? 1 : kn < -1 ? -1 : kn;
     return (dx < 0 ? kn : -kn) > 0.1;
   }
@@ -214,16 +269,16 @@ const World = (function () {
     let h = baseAt(xs);                               // 全体にやや急な下り坂(スピードが乗りやすい)
     const rough = 0.2 + 0.8 * off;
     h += rough * (0.2 * noise(x * 0.17 + 5.5, u * 0.17 + 1.3) + 0.07 * noise(x * 0.41 + 1.1, u * 0.41 + 8.8));
-    // コーナーのバンク(外側の走れる壁): 道の高さ(href)から、外側へなだらかに立ち上がる斜面を作る。
+    // コーナーのバンク(外側の走れる壁): 道の高さ(href)から、外側へなだらかに(木のバーム・ウォールライドほど急に)立ち上がる。
     // もとの地形のくぼみ・起伏は壁の範囲では置き換えるので、道から壁へ段差なくつながる。
     // 曲がりのきつさを広めに(前後6m)測るので、壁はコーナー全体に沿って長く続く
-    if (ad < 10) {
+    if (ad < 12) {
       let kn = (pathX(u + 6) - 2 * px + pathX(u - 6)) / 0.32; kn = kn > 1 ? 1 : kn < -1 ? -1 : kn;
       const outside = dx < 0 ? kn : -kn;               // 曲がりの外側だけ
       if (outside > 0.05) {
-        const w = Math.min(1, outside * 1.6) * sstep(1.2, 2.6, ad) * (1 - sstep(8.2, 10, ad));
-        const wall = (steep ? 1.8 : 1.5) * outside * sstep(2.4, 6.8, ad);
-        h += w * ((baseAt(px) + wall) - h);
+        const prm = bermParams(u, outside, steep);
+        const w = Math.min(1, outside * 1.6) * sstep(1.2, 2.6, ad) * (1 - sstep(prm.lip + prm.back, prm.lip + prm.back + 1.6, ad));
+        h += w * ((baseAt(px) + bermShape(ad, outside, prm)) - h);
       }
     }
     const k = Math.floor(u / FSEG);
@@ -267,7 +322,7 @@ const World = (function () {
 
   function buildTerrain(cx, cz, lod) {
     const n = LOD_N[lod], step = CS / n, m = n + 3;
-    const pos = new Float32Array(m * m * 3), nor = new Float32Array(m * m * 3), col = new Float32Array(m * m * 3);
+    const pos = new Float32Array(m * m * 3), nor = new Float32Array(m * m * 3), col = new Float32Array(m * m * 3), wood = new Float32Array(m * m);
     const c3 = [0, 0, 0];
     let p = 0;
     for (let j = -1; j <= n + 1; j++) {
@@ -285,6 +340,7 @@ const World = (function () {
         const u = -wz;
         terrainColor(wx, u, inv, trailOff(Math.abs(wx - pathX(u))), c3, h + IN_SLOPE * u, Math.abs(wx));
         col[p] = c3[0]; col[p + 1] = c3[1]; col[p + 2] = c3[2];
+        wood[p / 3] = Math.max(bermWood(wx, u), dropWood(wx, u));
         p += 3;
       }
     }
@@ -299,6 +355,7 @@ const World = (function () {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setAttribute('aWood', new THREE.BufferAttribute(wood, 1));
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     g.computeBoundingSphere();
     return g;
@@ -420,12 +477,13 @@ if (uOn > 0.5) {
     shared.terrainMat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, texU);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vWP;\nvarying float vNy;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvNy = normal.y;');
+        .replace('#include <common>', '#include <common>\nvarying vec3 vWP;\nvarying float vNy;\nattribute float aWood;\nvarying float vWood;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvNy = normal.y;\nvWood = aWood;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
 varying vec3 vWP;
 varying float vNy;
+varying float vWood;
 uniform sampler2D tDirt, tGrass, tGravel;
 uniform vec3 aDirt, aGrass, aGravel;
 uniform float uTexOn;
@@ -456,6 +514,18 @@ vec3 detail(sampler2D t, vec3 avg, vec2 q){
     m += (fine - 0.5) * 0.26 * near;
     float peb = step(0.9, vn(q * 23.0)) * near;
     diffuseColor.rgb = diffuseColor.rgb * m + peb * vec3(0.16, 0.15, 0.14);
+  }
+  if (vWood > 0.02) {                                       // 木の板(ウォールライド・木のバーム・ドロップオフ)
+    float up = smoothstep(0.55, 0.8, vNy);                  // 上向きの面=板は進行方向に並ぶ / 壁の面=板は横に並ぶ
+    vec2 pc = mix(vec2(vWP.y * 3.4, vWP.x * 0.6 + vWP.z * 0.9), vec2(vWP.x * 3.0, vWP.z * 0.5), up);
+    float board = floor(pc.x);
+    float f = fract(pc.x);
+    float seam = smoothstep(0.0, 0.07, f) * smoothstep(1.0, 0.93, f);
+    float seg = floor(pc.y / (1.4 + 1.2 * h21(vec2(board, 3.0))));
+    float tone = 0.78 + 0.4 * h21(vec2(board, seg));
+    float grain = vn(vec2(pc.x * 1.7, pc.y * 5.0)) * 0.6 + vn(vec2(pc.x * 0.6 + 3.0, pc.y * 1.6)) * 0.4;   // 板の長さ方向に流れる木目(細かすぎると遠くでチラつく)
+    vec3 wc = vec3(0.60, 0.40, 0.21) * tone * (0.78 + 0.4 * grain) * (0.5 + 0.5 * seam);
+    diffuseColor.rgb = mix(diffuseColor.rgb, wc, smoothstep(0.15, 0.6, vWood));
   }
 }`);
     };

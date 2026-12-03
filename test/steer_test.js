@@ -47,7 +47,7 @@ window.bermRide = function (seeds, secs, mode, noObs) {
       if (i % 4 === 0) {
         const u = -s.pos.z, la = Math.max(6, s.speed * 0.9);
         const kn = Math.max(-1, Math.min(1, (W.pathX(u + la + 6) - 2 * W.pathX(u + la) + W.pathX(u + la - 6)) / 0.32));
-        const dx = W.pathX(u + la) - kn * 3.8 - s.pos.x, dz = -(u + la) - s.pos.z;
+        const dx = W.pathX(u + la) - kn * (window.BERM_OFF || 3.8) - s.pos.x, dz = -(u + la) - s.pos.z;
         const f = new FV(0, 0, -1).applyQuaternion(s.q);
         let d = Math.atan2(-dx, -dz) - Math.atan2(-f.x, -f.z);
         while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
