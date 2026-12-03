@@ -209,7 +209,7 @@ const World = (function () {
     const off = sstep(2.4, 7.5, ad);                 // 0=トレイル上 1=道の外
     const xs = px + dx * off;                        // 大きな起伏は道に沿って(横傾きを抑える)
     const steep = mode === 'steep';                  // ダウンヒル: 山道をさらに急な斜面にする
-    const slopeK = steep ? -0.16 : -0.09, hillK = steep ? 11 : 7;
+    const slopeK = steep ? -0.22 : -0.09, hillK = steep ? 11 : 7;
     const baseAt = xx => slopeK * u + hillK * noise(xx * 0.0045 + 11.3, u * 0.0045) + 2 * noise(xx * 0.014 + 3.1, u * 0.014 + 7.7) + 0.7 * noise(xx * 0.045 + 9.2, u * 0.045 + 2.2);
     let h = baseAt(xs);                               // 全体にやや急な下り坂(スピードが乗りやすい)
     const rough = 0.2 + 0.8 * off;
