@@ -27,6 +27,10 @@
   #slope{font-size:var(--fs-sm);color:var(--muted);margin-top:var(--sp-1);font-family:var(--font-mono)}
   #bottom{left:50%;transform:translateX(-50%);bottom:calc(var(--sp-4) + var(--safe-b));padding:var(--sp-3) var(--sp-4);width:min(360px,calc(100% - 32px))}
   .bar{height:10px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--text) 14%,transparent);overflow:hidden}
+  #jgauge{position:fixed;left:50%;bottom:calc(var(--sp-6) + 78px);transform:translateX(-50%);width:min(240px,60vw);display:none;pointer-events:none;text-align:center;font-size:var(--fs-xs);text-shadow:0 1px 3px rgba(0,0,0,.7)}
+  #jgauge .bar{position:relative;height:12px;border:1px solid rgba(255,255,255,.5)}
+  #jgauge .bar>i{width:0;transition:none}
+  .jg-mid{position:absolute;left:50%;top:0;bottom:0;width:2px;background:rgba(255,255,255,.85)}
   .bar>i{display:block;height:100%;width:100%;border-radius:inherit;background:var(--primary);transition:background .2s}
   .row{display:flex;justify-content:space-between;align-items:center;font-size:var(--fs-xs);color:var(--muted);margin-bottom:6px}
   #trickLive{left:50%;top:13%;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .15s;width:min(640px,92vw)}
@@ -162,6 +166,7 @@
 </div>
 <div class="hud" id="trickLive"><div class="tl-names" id="tlNames"></div><div class="tl-mult" id="tlMult"></div></div>
 <div class="hud" id="boostFx"></div>
+<div class="hud" id="jgauge"><div class="jg-lab">ジャンプ <b id="jgTxt"></b></div><div class="bar"><i id="jgFill"></i><u class="jg-mid"></u></div></div>
 <div id="vig"></div>
 <canvas class="hud" id="speedfx" style="inset:0;width:100%;height:100%;pointer-events:none"></canvas>
 <div class="hud" id="toast"></div>
@@ -259,14 +264,14 @@
 </div>
 
 <script src="js/vendor/three.min.js"></script>
-<script src="js/world.js?v=42"></script>
-<script src="js/bike.js?v=42"></script>
-<script src="js/model.js?v=42"></script>
-<script src="js/tricks.js?v=42"></script>
+<script src="js/world.js?v=43"></script>
+<script src="js/bike.js?v=43"></script>
+<script src="js/model.js?v=43"></script>
+<script src="js/tricks.js?v=43"></script>
 <script src="js/vendor/peerjs.min.js"></script>
 <script src="js/turn-config.js"></script>
-<script src="js/audio.js?v=42"></script>
-<script src="js/net.js?v=42"></script>
-<script src="js/main.js?v=42"></script>
+<script src="js/audio.js?v=43"></script>
+<script src="js/net.js?v=43"></script>
+<script src="js/main.js?v=43"></script>
 </body>
 </html>
