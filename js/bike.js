@@ -11,6 +11,7 @@
 function makeBike() {
   const V = THREE.Vector3, Q = THREE.Quaternion;
   const M = 88, G = 9.81, RW = 0.35;
+  const STEER_A = 8.0;                             // ハンドルで出せる横加速の上限(m/s²)。タイヤの限界(約10)の手前
   const IX = 30, IY = 14, IZ = 12;                  // ピッチ / ヨー / ロール の慣性
   const K0 = 9000, K1 = 122000, TRAVEL = 0.30, KSTOP = 70000;
   const AXLE_Y = -0.667, AXLE_Z = 0.58;
@@ -219,7 +220,9 @@ function makeBike() {
     s.steerS += (ctl.steer - s.steerS) * (1 - Math.exp(-12 * dt));
     const vv = Math.max(s.vlongBody, 0);
     const vs = Math.abs(s.vlongBody);
-    const dmax = clamp(Math.atan(1.16 * 9.5 / (vs * vs + 1.0)), 0.07, 0.52);   // 曲がりやすく
+    // ハンドルを切れる量は「横Gの予算」で決める。タイヤが耐えられる横加速(約10m/s²)より少し手前(STEER_A)で頭打ちにして、
+    // どれだけ長く押しっぱなしにしても「曲がりすぎて前輪が滑る→操作不能」にならないようにする(速いほど少ししか切れない)
+    const dmax = clamp(Math.atan(1.16 * STEER_A / (vs * vs + 1.0)), 0.012, 0.52);
     s.steerAng = s.steerS * dmax;
 
     F.set(0, -M * G, 0); T.set(0, 0, 0); Fsum.set(0, 0, 0);
@@ -334,6 +337,26 @@ function makeBike() {
       T.addScaledVector(fwd, tq);
       if (Math.abs(s.rollLean) > 1.08) { s.lowside += dt; if (s.lowside > 0.22) crash('バランスを崩した！'); }
       else s.lowside = Math.max(0, s.lowside - dt);
+    }
+    // ----- 横滑り止め(ESC) -----
+    // 速いまま曲げすぎると前後のタイヤが同時に滑り、ハンドルを戻しても回り続けて操作不能になる。
+    // そこで「ハンドルが指す向きの回転の速さ」を目標に、実際のヨー回転をそこへ寄せるトルクを足す。
+    // 目標はタイヤの限界(横加速 AMAX)を超えない範囲にするので、押しっぱなしでもスピンしない。ハンドルを戻せばすぐ直進に戻る。
+    if (anyGround && !s.crashed) {
+      const vh = Math.hypot(s.vel.x, s.vel.z), v = s.vlongBody;
+      if (vh > 1.5 && v > 0.5) {
+        const fl = Math.hypot(fwd.x, fwd.z) || 1;
+        let beta = Math.atan2(-s.vel.x, -s.vel.z) - Math.atan2(-fwd.x / fl, -fwd.z / fl);   // 進行方向が車体の向きからどれだけずれたか(左が+)
+        beta = wrapPi(beta);
+        if (Math.abs(beta) < 1.9) {
+          const AMAX = 8.5;
+          const rKin = -v * Math.tan(s.steerAng) / 1.16;                       // ハンドルなりの回転速度(左が+)
+          const rLim = AMAX / Math.max(vh, 3);
+          const rDes = clamp(rKin, -rLim, rLim) + clamp(beta, -0.6, 0.6) * 2.2;  // 横滑りしていたら、向きを進行方向へ戻す
+          const load = clamp((s.front.N + s.rear.N) / 900, 0, 1);               // 接地が弱いとき(ジャンプ直後など)は弱める
+          T.addScaledVector(up, clamp(110 * (rDes - s.w.dot(up)), -520, 520) * load);
+        }
+      }
     }
     // ----- 空中・片輪浮きの姿勢づくり -----
     // 操作なし: ライダーが自然に「落ちていく方向」へ車体を合わせ、着地間際は地面の傾きに合わせる。
