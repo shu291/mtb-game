@@ -4,6 +4,67 @@
    構造: root(車体の姿勢) → frame(体重移動でずれる) → bikeG(トリックで車体だけ動く)
                                                     └ riderGroup(ライダー。手足はIKで追従)
    ===================================================================== */
+
+/* 模様はキャンバスで描く(明暗だけ。色は素材の color を掛けるので、相手の色違いバイクでもそのまま効く) */
+function makePattern(draw, repeatX, repeatY) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const g = cv.getContext('2d'); draw(g, 128);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(repeatX || 1, repeatY || 1); tex.anisotropy = 4;
+  return tex;
+}
+// AI生成の写真(img/bike-*.jpg)が読めたら、模様をそれに差し替える。色は素材の color を掛けるので、写真は「明暗だけ」にして
+// (平均が約0.8になるよう揃える)、相手の色違いバイクでも色が変わるようにする。読めなければプログラムで描いた模様のまま
+const photoCache = {};
+function upgradeWithPhoto(tex, name, rx, ry) {
+  const apply = cv => { tex.image = cv; tex.repeat.set(rx, ry); tex.needsUpdate = true; };
+  if (photoCache[name]) { if (photoCache[name].cv) apply(photoCache[name].cv); else photoCache[name].wait.push(apply); return tex; }
+  const rec = photoCache[name] = { cv: null, wait: [apply] };
+  const im = new Image();
+  im.onload = () => {
+    const n = 256, cv = document.createElement('canvas'); cv.width = cv.height = n;
+    const g = cv.getContext('2d'); g.drawImage(im, 0, 0, n, n);
+    const d = g.getImageData(0, 0, n, n), px = d.data; let sum = 0;
+    for (let i = 0; i < px.length; i += 4) { px[i] = 0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2]; sum += px[i]; }
+    const k = 0.8 * 255 / (sum / (px.length / 4));
+    for (let i = 0; i < px.length; i += 4) { const v = Math.min(255, px[i] * k); px[i] = px[i + 1] = px[i + 2] = v; }
+    g.putImageData(d, 0, 0);
+    rec.cv = cv; rec.wait.forEach(f => f(cv)); rec.wait.length = 0;
+  };
+  im.src = 'img/' + name + '.jpg';
+  return tex;
+}
+const PAT = {
+  // ジャージ: 細かいメッシュの穴 + 斜めのストライプ
+  jersey: () => makePattern((g, n) => {
+    g.fillStyle = '#e8e8e8'; g.fillRect(0, 0, n, n);
+    g.fillStyle = '#cfcfcf';
+    for (let i = -n; i < n * 2; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 12, 0); g.lineTo(i + 12 - n, n); g.lineTo(i - n, n); g.fill(); }
+    g.fillStyle = 'rgba(0,0,0,.28)';
+    for (let y = 0; y < n; y += 4) for (let x = (y / 4 % 2) * 2; x < n; x += 4) g.fillRect(x, y, 1.4, 1.4);
+  }, 2, 2),
+  // グローブ: 穴あきの合皮 + 縫い目
+  glove: () => makePattern((g, n) => {
+    g.fillStyle = '#e2e2e2'; g.fillRect(0, 0, n, n);
+    g.fillStyle = 'rgba(0,0,0,.4)';
+    for (let y = 8; y < n; y += 16) for (let x = (y / 16 % 2) * 8 + 4; x < n; x += 16) { g.beginPath(); g.arc(x, y, 2.2, 0, 7); g.fill(); }
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.setLineDash([5, 4]); g.lineWidth = 1.4;
+    g.beginPath(); g.moveTo(0, 2); g.lineTo(n, 2); g.moveTo(0, n - 2); g.lineTo(n, n - 2); g.stroke();
+  }, 2, 1),
+  // フレーム: メタリックの粒と細かい傷
+  frame: () => makePattern((g, n) => {
+    g.fillStyle = '#f0f0f0'; g.fillRect(0, 0, n, n);
+    for (let i = 0; i < 700; i++) { const v = 200 + Math.random() * 55 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(Math.random() * n, Math.random() * n, 1.3, 1.3); }
+    g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 0.7;
+    for (let i = 0; i < 14; i++) { const x = Math.random() * n, y = Math.random() * n; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.random() * 14 - 7, y + Math.random() * 14 - 7); g.stroke(); }
+  }, 1, 3),
+  // タイヤ: ゴムの粒 + 土のかすれ
+  tire: () => makePattern((g, n) => {
+    g.fillStyle = '#d8d8d8'; g.fillRect(0, 0, n, n);
+    for (let i = 0; i < 900; i++) { const v = 150 + Math.random() * 100 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(Math.random() * n, Math.random() * n, 1.6, 1.6); }
+    for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(Math.random() * n, Math.random() * n, 3 + Math.random() * 6, 0, 7); g.fill(); }
+  }, 6, 1),
+};
 function makeModel(jerseyCol, frameCol) {
   const V = THREE.Vector3, Qn = THREE.Quaternion;
   const root = new THREE.Group();
@@ -13,17 +74,17 @@ function makeModel(jerseyCol, frameCol) {
   const riderGroup = new THREE.Group(); frame.add(riderGroup);
 
   const M = {
-    frame: new THREE.MeshLambertMaterial({ color: frameCol === undefined ? 0xff8a3d : frameCol }),
+    frame: new THREE.MeshLambertMaterial({ color: frameCol === undefined ? 0xff8a3d : frameCol, map: upgradeWithPhoto(PAT.frame(), 'bike-frame', 1, 2) }),
     dark: new THREE.MeshLambertMaterial({ color: 0x1b1b1f }),
     metal: new THREE.MeshLambertMaterial({ color: 0xb8bcc4 }),
-    tire: new THREE.MeshLambertMaterial({ color: 0x2a2a30, emissive: 0x0b0b0e }),
-    jersey: new THREE.MeshLambertMaterial({ color: jerseyCol === undefined ? 0x2d6cdf : jerseyCol }),
+    tire: new THREE.MeshLambertMaterial({ color: 0x2a2a30, emissive: 0x0b0b0e, map: upgradeWithPhoto(PAT.tire(), 'bike-tire', 5, 1) }),
+    jersey: new THREE.MeshLambertMaterial({ color: jerseyCol === undefined ? 0x2d6cdf : jerseyCol, map: upgradeWithPhoto(PAT.jersey(), 'bike-jersey', 2, 2) }),
     pants: new THREE.MeshLambertMaterial({ color: 0x22252e }),
     skin: new THREE.MeshLambertMaterial({ color: 0xe8b999 }),
     helmet: new THREE.MeshLambertMaterial({ color: 0xf4f1ea }),
     visor: new THREE.MeshLambertMaterial({ color: 0x2b2d36 }),
     shoe: new THREE.MeshLambertMaterial({ color: 0xe9e9ee }),
-    glove: new THREE.MeshLambertMaterial({ color: 0x3c3f4a }),
+    glove: new THREE.MeshLambertMaterial({ color: 0x3c3f4a, map: PAT.glove() }),
     grip: new THREE.MeshLambertMaterial({ color: 0x161618 }),
     fork: new THREE.MeshLambertMaterial({ color: 0xd9a441 }),
     rotor: new THREE.MeshLambertMaterial({ color: 0x9aa0aa }),
