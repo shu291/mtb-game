@@ -29,25 +29,38 @@
   // 空
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sun: { value: new V(0, 1, 0) }, sunCol: { value: new THREE.Color() } },
+    uniforms: { skyTex: { value: null }, useTex: { value: 0 }, top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sun: { value: new V(0, 1, 0) }, sunCol: { value: new THREE.Color() } },
     vertexShader: 'varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: 'uniform vec3 top,hor,sunCol; uniform vec3 sun; varying vec3 vD; void main(){ float h=clamp(vD.y,0.0,1.0); vec3 c=mix(hor,top,pow(h,0.5)); float s=max(dot(normalize(vD),sun),0.0); c+=sunCol*(pow(s,900.0)*2.0+pow(s,14.0)*0.28); gl_FragColor=vec4(c,1.0); }',
+    fragmentShader: 'uniform vec3 top,hor,sunCol; uniform vec3 sun; uniform sampler2D skyTex; uniform float useTex; varying vec3 vD; void main(){ float h=clamp(vD.y,0.0,1.0); vec3 c=mix(hor,top,pow(h,0.5)); if(useTex>0.5){ vec3 d=normalize(vD); vec2 uv=vec2(atan(d.x,-d.z)*0.15915494+0.5, asin(clamp(d.y,-1.0,1.0))*0.31830989+0.5); c=texture2D(skyTex,uv).rgb; } float s=max(dot(normalize(vD),sun),0.0); c+=sunCol*(pow(s,900.0)*2.0+pow(s,14.0)*0.28); gl_FragColor=vec4(c,1.0); }',
   });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1000, 24, 12), skyMat);
   sky.frustumCulled = false; sky.renderOrder = -10;
   scene.add(sky);
 
   const PRESETS = [
-    { name: '朝', sun: [0.55, 0.32, -0.55], top: 0x4c86d8, hor: 0xd3dfe6, sunCol: 0xffe2b0, light: 0xfff0d6, li: 1.05, hs: 0xbcd4ff, hg: 0x6b5d49, hi: 0.75, fog: 0xd3dfe6 },
-    { name: '昼', sun: [0.25, 0.85, -0.3], top: 0x2e78d6, hor: 0xbcd7ee, sunCol: 0xfff6dc, light: 0xffffff, li: 1.15, hs: 0xcfe2ff, hg: 0x6a6a50, hi: 0.8, fog: 0xbcd7ee },
+    { name: '朝', sky: 'sky-morning', sun: [0.55, 0.32, -0.55], top: 0x4c86d8, hor: 0xd3dfe6, sunCol: 0xffe2b0, light: 0xfff0d6, li: 1.05, hs: 0xbcd4ff, hg: 0x6b5d49, hi: 0.75, fog: 0xd3dfe6 },
+    { name: '昼', sky: 'sky-noon', sun: [0.25, 0.85, -0.3], top: 0x2e78d6, hor: 0xbcd7ee, sunCol: 0xfff6dc, light: 0xffffff, li: 1.15, hs: 0xcfe2ff, hg: 0x6a6a50, hi: 0.8, fog: 0xbcd7ee },
     { name: '夕方', sun: [-0.62, 0.17, -0.5], top: 0x2a3c78, hor: 0xf5a56b, sunCol: 0xffb070, light: 0xffb478, li: 1.1, hs: 0xa9b6e8, hg: 0x5a4636, hi: 0.7, fog: 0xe9a57a },
   ];
   const INDOOR = { name: '室内', sun: [0.2, 0.9, 0.1], top: 0x2a2d36, hor: 0x3a3e4a, sunCol: 0xffffff, light: 0xfff4e0, li: 0.4, hs: 0xdfe6ff, hg: 0x8a8378, hi: 0.95, fog: 0x2e313a };
+  // 空の写真(360°パノラマ)。夕方・室内は写真がないので従来のグラデーション
+  const skyCache = {};
+  function setSkyTex(name) {
+    skyMat.uniforms.useTex.value = 0;
+    if (!name) return;
+    const use = tex => { if (preset && preset.sky === name) { skyMat.uniforms.skyTex.value = tex; skyMat.uniforms.useTex.value = 1; } };
+    if (skyCache[name]) { use(skyCache[name]); return; }
+    new THREE.TextureLoader().load('img/' + name + '.jpg', tex => {
+      tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.wrapS = THREE.RepeatWrapping; tex.needsUpdate = true;
+      skyCache[name] = tex; use(tex);
+    });
+  }
   let preset = PRESETS[0];
   function applyPreset(p) {
     preset = p;
     const d = new V(...p.sun).normalize();
     skyMat.uniforms.top.value.setHex(p.top); skyMat.uniforms.hor.value.setHex(p.hor);
+    setSkyTex(p.sky);
     skyMat.uniforms.sun.value.copy(d); skyMat.uniforms.sunCol.value.setHex(p.sunCol);
     sun.color.setHex(p.light); sun.intensity = p.li; sun.userData.dir = d;
     hemi.color.setHex(p.hs); hemi.groundColor.setHex(p.hg); hemi.intensity = p.hi;
