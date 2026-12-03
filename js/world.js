@@ -335,27 +335,70 @@ const World = (function () {
     shared.pine = pine; shared.round = round; shared.rock = rgFlat;
     shared.mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     shared.terrainMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-    // 地面の細かい模様: 世界座標のノイズで土・草の濃淡と小石を足す(近くだけ細かく、遠くはなめらかに)。
-    // 胸視点は地面が目の前を流れるので、これがないとスピード感が出ない
+    // 地面の質感: AI生成の写真テクスチャ(土・草・ガレ場)を世界座標で敷く。色味はゲーム側の頂点色のまま、
+    // 「写真の明るさのムラ(平均で割ったもの)」だけを掛けるので、朝・夕方の光や道/草の塗り分けはそのまま効く。
+    // 草と土は頂点色の緑っぽさ、ガレ場は斜面のきつさで混ぜる。2つの大きさを重ねて繰り返し模様を目立たなくし、遠くは弱める。
+    // 画像が読めなかったら(uTexOn=0)従来のノイズだけで描く
+    const texU = { tDirt: { value: null }, tGrass: { value: null }, tGravel: { value: null },
+      aDirt: { value: new THREE.Vector3(1, 1, 1) }, aGrass: { value: new THREE.Vector3(1, 1, 1) }, aGravel: { value: new THREE.Vector3(1, 1, 1) }, uTexOn: { value: 0 } };
+    {
+      let loaded = 0;
+      const load = (name, key, avgKey) => {
+        const im = new Image();
+        im.onload = () => {
+          const cv = document.createElement('canvas'); cv.width = cv.height = 16;
+          const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0, 16, 16);
+          const d = cx.getImageData(0, 0, 16, 16).data; let r = 0, g = 0, b = 0;
+          for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+          const n = d.length / 4 * 255; texU[avgKey].value.set(r / n, g / n, b / n);
+          const tex = new THREE.Texture(im); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 4; tex.needsUpdate = true;
+          texU[key].value = tex;
+          if (++loaded === 3) texU.uTexOn.value = 1;
+        };
+        im.src = 'img/' + name + '.jpg';
+      };
+      load('dirt', 'tDirt', 'aDirt'); load('grass', 'tGrass', 'aGrass'); load('gravel', 'tGravel', 'aGravel');
+    }
     shared.terrainMat.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, texU);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        .replace('#include <common>', '#include <common>\nvarying vec3 vWP;\nvarying float vNy;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvNy = normal.y;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
 varying vec3 vWP;
+varying float vNy;
+uniform sampler2D tDirt, tGrass, tGravel;
+uniform vec3 aDirt, aGrass, aGravel;
+uniform float uTexOn;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }`)
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+vec3 detail(sampler2D t, vec3 avg, vec2 q){
+  vec3 a = texture2D(t, q * 0.24).rgb / avg;                 // 約4mで1周(近くの細かさ)
+  vec3 b = texture2D(t, q * 0.037 + 0.37).rgb / avg;         // 約27mで1周(繰り返しを目立たなくする)
+  return a * mix(vec3(1.0), b, 0.55);
+}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
 {
   vec2 q = vWP.xz;
-  float near = 1.0 - smoothstep(8.0, 55.0, length(vWP - cameraPosition));
+  float dist = length(vWP - cameraPosition);
+  float near = 1.0 - smoothstep(8.0, 55.0, dist);
   float coarse = vn(q * 0.35) * 0.55 + vn(q * 1.3) * 0.45;
-  float fine = vn(q * 5.0) * 0.5 + vn(q * 17.0) * 0.5;
-  float m = 0.84 + 0.32 * coarse + (fine - 0.5) * 0.26 * near;
-  float peb = step(0.9, vn(q * 23.0)) * near;              // 小石
-  diffuseColor.rgb = diffuseColor.rgb * m + peb * vec3(0.16, 0.15, 0.14);
+  float m = 0.84 + 0.32 * coarse;
+  if (uTexOn > 0.5) {
+    float wG = smoothstep(-0.01, 0.07, vColor.g - vColor.r);
+    float wR = smoothstep(0.88, 0.72, vNy);
+    vec3 dt = mix(detail(tDirt, aDirt, q), detail(tGrass, aGrass, q), wG);
+    dt = mix(dt, detail(tGravel, aGravel, q), wR);
+    float k = 1.0 - smoothstep(30.0, 140.0, dist);          // 遠くは模様を弱めてチラつきを防ぐ
+    diffuseColor.rgb *= m * mix(vec3(1.0), dt, 0.9 * k);
+  } else {
+    float fine = vn(q * 5.0) * 0.5 + vn(q * 17.0) * 0.5;
+    m += (fine - 0.5) * 0.26 * near;
+    float peb = step(0.9, vn(q * 23.0)) * near;
+    diffuseColor.rgb = diffuseColor.rgb * m + peb * vec3(0.16, 0.15, 0.14);
+  }
 }`);
     };
     shared.rockMat = new THREE.MeshLambertMaterial({ color: 0x8c8884 });
