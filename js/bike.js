@@ -33,7 +33,7 @@ function makeBike() {
   const s = {
     pos: new V(), vel: new V(), q: new Q(), w: new V(),
     shift: 0, steerS: 0, steerAng: 0,
-    stamina: 1, sprintLock: false, hopCharge: 0, hopCool: 0,
+    stamina: 1, sprintLock: false, hopCharge: 0, hopExtra: 0, hopCool: 0,
     crashed: false, crashTime: 0, crashReason: '',
     rear: { grounded: false, c: 0, N: 0, vlong: 0, skid: false },
     front: { grounded: false, c: 0, N: 0, vlong: 0, skid: false },
@@ -60,7 +60,7 @@ function makeBike() {
     tA.set(0, 0, -1).applyQuaternion(s.q);
     s.vel.copy(tA).multiplyScalar(speed || 0);
     s.w.set(0, 0, 0);
-    s.shift = 0; s.steerS = 0; s.steerAng = 0; s.hopCharge = 0; s.hopCool = 0;
+    s.shift = 0; s.steerS = 0; s.steerAng = 0; s.hopCharge = 0; s.hopExtra = 0; s.hopCool = 0;
     s.crashed = false; s.crashTime = 0; s.airTime = 0; s.pitchSum = 0; s.yawSum = 0; s.lowside = 0;
     s.wasGround = true; s.coyote = 0; s.kin.on = false;
     s.rear.grounded = s.front.grounded = false;
@@ -269,17 +269,22 @@ function makeBike() {
 
     // ジャンプ(バニーホップ): 押している間しゃがんで、離すと跳ぶ
     s.hopCool -= dt;
-    if (ctl.hop && s.wasGround) s.hopCharge = Math.min(1, s.hopCharge + dt / 0.42);
+    // ゲージ: 0.42秒でふつうの最大(今までのジャンプ)、さらに押し続けると約1秒で「ため」MAX = ふつうの2倍の高さ
+    if (ctl.hop && s.wasGround) {
+      if (s.hopCharge < 1) s.hopCharge = Math.min(1, s.hopCharge + dt / 0.42);
+      else s.hopExtra = Math.min(1, s.hopExtra + dt / 1.0);
+    }
     else if (ctl.hop) { /* 空中のSpaceはトリック用 */ }
     else if (s.hopCharge > 0) {
       if (s.hopCharge > 0.12 && s.hopCool <= 0 && (s.rear.grounded || s.front.grounded || s.coyote > 0)) {
-        const ch = s.hopCharge;
-        s.vel.addScaledVector(up, 1.5 + 2.2 * ch);
+        const ch = s.hopCharge, ex = s.hopExtra;
+        // 高さは速度の2乗に比例するので、MAX(ex=1)で上向きの速度を√2倍 = 高さ2倍
+        s.vel.addScaledVector(up, (1.5 + 2.2 * ch) * (1 + (Math.SQRT2 - 1) * ex));
         s.w.addScaledVector(right, 1.3 * ch);
         s.hopCool = 0.4;
-        s.events.push({ type: 'hop', power: ch });
+        s.events.push({ type: 'hop', power: ch + ex });
       }
-      s.hopCharge = 0;
+      s.hopCharge = 0; s.hopExtra = 0;
     }
 
     // ----- 車輪 -----

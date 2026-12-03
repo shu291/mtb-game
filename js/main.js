@@ -541,6 +541,17 @@
     el.stam.style.width = (st * 100).toFixed(0) + '%';
     el.stam.style.background = st < 0.25 ? 'var(--danger)' : st < 0.5 ? 'var(--accent)' : 'var(--primary)';
     el.stamtxt.textContent = Math.round(st * 100) + '%';
+    // ジャンプゲージ: 中央の線=ふつうの最大。そこから先が「ため」で、右端MAXでふつうの2倍の高さ
+    {
+      const g = document.getElementById('jgauge'), v = (s.hopCharge + s.hopExtra) / 2;
+      if (v > 0.02 && !s.crashed) {
+        const f = document.getElementById('jgFill');
+        g.style.display = 'block';
+        f.style.width = (v * 100).toFixed(0) + '%';
+        f.style.background = s.hopExtra >= 1 ? 'var(--danger)' : s.hopExtra > 0 ? 'var(--accent)' : 'var(--primary)';
+        document.getElementById('jgTxt').textContent = s.hopExtra >= 1 ? 'MAX ×2' : s.hopExtra > 0 ? '×' + (1 + s.hopExtra).toFixed(1) : '';
+      } else g.style.display = 'none';
+    }
   }
 
   /* ---------- メインループ ---------- */
