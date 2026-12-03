@@ -73,6 +73,20 @@ function makeBike() {
     s.events.push({ type: 'crash', reason });
   }
 
+  // 壁(バンク)に乗っているときの横加速の上乗せ(m/s²)。
+  // 内側へ傾いた面では、面の押し返しが向心力の一部を出してくれる(遠心力を壁が受け止める)。
+  // 曲がる側(turn: 左が+)へ面が傾いているときだけ効く。傾き角φのとき、摩擦係数μ=AMAX/G として a=G(tanφ+μ)/(1-μtanφ)
+  function bankExtra(turn, base) {
+    if (!s.wasGround || Math.abs(turn) < 0.01) return 0;
+    World.normal(s.pos.x, s.pos.z, tN);
+    const hl = Math.hypot(fwd.x, fwd.z) || 1;
+    const side = (tN.x * (-fwd.z) + tN.z * fwd.x) / hl;           // 面の法線が進行方向の右へどれだけ傾くか
+    const toward = turn > 0 ? -side : side;                        // 曲がる中心側へ傾いているか(+なら味方)
+    if (toward <= 0.05) return 0;
+    const phi = Math.asin(clamp(toward, 0, 0.93));
+    const mu = base / G, t = Math.tan(phi);
+    return clamp(G * (t + mu) / Math.max(1 - mu * t, 0.25) - base, 0, 12);
+  }
   function wheel(wh, isFront, dt, ctl, anyDrive) {
     // 車体が前後に動く分(体重移動)だけフレームの位置がずれる
     tA.set(0, AXLE_Y, (isFront ? -AXLE_Z : AXLE_Z) - s.shift).applyQuaternion(s.q).add(s.pos); // フル伸長時の車軸(world)
@@ -224,7 +238,8 @@ function makeBike() {
     const vs = Math.abs(s.vlongBody);
     // ハンドルを切れる量は「横Gの予算」で決める。タイヤが耐えられる横加速(約10m/s²)より少し手前(STEER_A)で頭打ちにして、
     // どれだけ長く押しっぱなしにしても「曲がりすぎて前輪が滑る→操作不能」にならないようにする(速いほど少ししか切れない)
-    const dmax = clamp(Math.atan(1.16 * STEER_A / (vs * vs + 1.0)), 0.012, 0.52);
+    const sa = STEER_A + (vs > 3 ? bankExtra(-s.steerS, STEER_A) : 0);   // 壁の上では壁が横Gを受けるので、そのぶん深く切れる
+    const dmax = clamp(Math.atan(1.16 * sa / (vs * vs + 1.0)), 0.012, 0.52);
     s.steerAng = s.steerS * dmax;
 
     F.set(0, -M * G, 0); T.set(0, 0, 0); Fsum.set(0, 0, 0);
@@ -354,8 +369,8 @@ function makeBike() {
         let beta = Math.atan2(-s.vel.x, -s.vel.z) - Math.atan2(-fwd.x / fl, -fwd.z / fl);   // 進行方向が車体の向きからどれだけずれたか(左が+)
         beta = wrapPi(beta);
         if (Math.abs(beta) < 1.9) {
-          const AMAX = 8.5;
           const rKin = -v * Math.tan(s.steerAng) / 1.16;                       // ハンドルなりの回転速度(左が+)
+          const AMAX = 8.5 + bankExtra(rKin, 8.5);                             // 壁の上は壁が遠心力を受け止める
           const rLim = AMAX / Math.max(vh, 3);
           const rDes = clamp(rKin, -rLim, rLim) + clamp(beta, -0.6, 0.6) * 2.2;  // 横滑りしていたら、向きを進行方向へ戻す
           const load = clamp((s.front.N + s.rear.N) / 900, 0, 1);               // 接地が弱いとき(ジャンプ直後など)は弱める

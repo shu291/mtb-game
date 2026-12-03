@@ -55,6 +55,7 @@ const World = (function () {
   }
 
   function setSeed(s) {
+    featCache.clear();
     seed = s >>> 0; hs = (seed * 2654435761) >>> 0;
     const r = mulberry32(seed);
     const p = []; for (let i = 0; i < 256; i++) p.push(i);
@@ -76,7 +77,27 @@ const World = (function () {
 
   /* ---------- ジャンプ台・うねり ---------- */
   const FSEG = 70;
+  // 仕掛けの区間にきつい曲がり(壁ができる所)があれば、その仕掛けは丸ごと置かない。
+  // 一部だけ消すと段差ができるし、道だけ凹んで壁が高く見えて走れなくなる。区間ごとに決めるので途中で形は変わらない
+  const featCache = new Map();
+  function featOK(k) {
+    if (mode !== 'trail' && mode !== 'steep') return true;
+    const key = mode + ':' + k;
+    let v = featCache.get(key);
+    if (v === undefined) {
+      const u0 = k * FSEG + 8 + hash(k, 1, 11) * 16;
+      v = true;
+      for (let i = 0; i <= 8; i++) {
+        const uu = u0 - 4 + i * 7;
+        const kk = Math.abs(pathX(uu + 6) - 2 * pathX(uu) + pathX(uu - 6)) / 0.32;
+        if (kk > 0.25) { v = false; break; }
+      }
+      featCache.set(key, v);
+    }
+    return v;
+  }
   function feature(k, u, x, ad) {
+    if (!featOK(k)) return 0;
     // k番目の区間に置く仕掛け。区間の頭から 20〜40m 先が開始点
     // 仕掛けは最大 u0+46m まで続く。区間(70m)をはみ出すと境目で段差ができるので 8〜24m に収める
     const u0 = k * FSEG + 8 + hash(k, 1, 11) * 16;
@@ -128,6 +149,7 @@ const World = (function () {
     const u0 = k * FSEG + 8 + hash(k, 1, 11) * 16, t = u - u0;
     if (t < 1 || t > 13.5 || hash(k, 2, 12) < 0.56 || hash(k, 2, 12) >= 0.80) return 0;
     const ad = Math.abs(x - pathX(u));
+    if (!featOK(k)) return 0;
     return (1 - sstep(2.8, 3.8, ad)) * sstep(1, 3, t) * (1 - sstep(12.6, 13.4, t));
   }
 
@@ -268,19 +290,21 @@ const World = (function () {
     const baseAt = xx => slopeK * u + hillK * noise(xx * 0.0045 + 11.3, u * 0.0045) + 2 * noise(xx * 0.014 + 3.1, u * 0.014 + 7.7) + 0.7 * noise(xx * 0.045 + 9.2, u * 0.045 + 2.2);
     let h = baseAt(xs);                               // 全体にやや急な下り坂(スピードが乗りやすい)
     const rough = 0.2 + 0.8 * off;
-    h += rough * (0.2 * noise(x * 0.17 + 5.5, u * 0.17 + 1.3) + 0.07 * noise(x * 0.41 + 1.1, u * 0.41 + 8.8));
     // コーナーのバンク(外側の走れる壁): 道の高さ(href)から、外側へなだらかに(木のバーム・ウォールライドほど急に)立ち上がる。
     // もとの地形のくぼみ・起伏は壁の範囲では置き換えるので、道から壁へ段差なくつながる。
     // 曲がりのきつさを広めに(前後6m)測るので、壁はコーナー全体に沿って長く続く
+    let bw = 0;
     if (ad < 12) {
       let kn = (pathX(u + 6) - 2 * px + pathX(u - 6)) / 0.32; kn = kn > 1 ? 1 : kn < -1 ? -1 : kn;
       const outside = dx < 0 ? kn : -kn;               // 曲がりの外側だけ
       if (outside > 0.05) {
         const prm = bermParams(u, outside, steep);
-        const w = Math.min(1, outside * 1.6) * sstep(1.2, 2.6, ad) * (1 - sstep(prm.lip + prm.back, prm.lip + prm.back + 1.6, ad));
+        const w = Math.min(1, outside * 3) * sstep(1.2, 2.6, ad) * (1 - sstep(prm.lip + prm.back, prm.lip + prm.back + 1.6, ad));
+        bw = w;
         h += w * ((baseAt(px) + bermShape(ad, outside, prm)) - h);
       }
     }
+    h += (1 - bw) * rough * (0.2 * noise(x * 0.17 + 5.5, u * 0.17 + 1.3) + 0.07 * noise(x * 0.41 + 1.1, u * 0.41 + 8.8));   // 壁の表面は凸凹させない
     const k = Math.floor(u / FSEG);
     if (k >= 1 && ad < 7) h += feature(k, u, x, ad);
     return h;
